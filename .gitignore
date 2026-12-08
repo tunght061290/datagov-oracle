@@ -1,0 +1,44 @@
+java/gc.log*
+service/PubSubLineage/venv
+# Ora2SrCompiler: local credentials and catalog cache (never commit)
+service/Ora2SrCompiler/ora2sr.ini
+service/Ora2SrCompiler/.cache/
+service/Ora2SrCompiler/**/__pycache__/
+
+# SQL Studio: shared internal key (Node/Java <-> studio_server) and audit log
+service/Ora2SrCompiler/.studio_internal_key
+service/Ora2SrCompiler/logs/
+
+# 20261120: runtime output of the DataGov supervisor (ops\datagov.ps1) and its automatic backups
+logs/
+backup/
+java/*.new.jar
+node_modules/.bcrypt-*/
+ops/e2e/node_modules/
+ops/e2e/out/
+
+# 20261120: Python runtimes and caches (recreate venvs from the requirements, never commit them)
+service/PubSubLineage/venv313/
+service/PubSubLineage/venv31317/
+**/__pycache__/
+*.stackdump
+ops/e2e/java/out/
+
+# 20261125: cleanup - generated output, caches, local env and IDE files
+service/Ora2SrCompiler/golden*/
+.pytest_cache/
+*.iml
+.idea/
+datagov/target/
+datagov/.settings/
+datagov/.project
+service/PubSubLineage/.env
+java/*.class
+java/gc.log*
+
+# 20261208: separate Oracle repo hardening - keep runtime secrets & fat JARs out of git
+java/ParamJdbc.properties
+datagov/src/main/resources/ParamJdbc.properties
+java/*.jar
+*.pptx
+

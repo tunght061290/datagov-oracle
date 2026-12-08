@@ -1,0 +1,40 @@
+{
+  "name": "realtime-server",
+  "version": "0.0.1",
+  "description": "DataGov web gateway (index.js) + AuthorCache.js + globalStore_NoLDAP.js. Versions pinned to what node_modules holds (2026-11-20); install with npm ci only after a lockfile is committed.",
+  "dependencies": {
+    "bcrypt": "6.0.0",
+    "body-parser": "2.4.0",
+    "busboy": "1.6.0",
+    "compression": "1.8.2",
+    "connect-redis": "5.2.0",
+    "express": "4.22.3",
+    "express-session": "1.19.0",
+    "font-awesome": "4.7.0",
+    "formidable": "3.5.4",
+    "http-cas-client": "0.4.3",
+    "ioredis": "5.11.1",
+    "multer": "2.5.0",
+    "redis": "3.1.2",
+    "socket.io": "4.8.4",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "overrides": {
+    "proxy-addr": "2.0.8",
+    "ws": "8.23.0",
+    "engine.io": "6.6.12",
+    "socket.io-parser": "4.2.7",
+    "follow-redirects": "1.16.3",
+    "xml2js": "0.6.2",
+    "http-cas-client": {
+      "axios": "0.35.0",
+      "cookie": "0.7.2"
+    }
+  }
+}

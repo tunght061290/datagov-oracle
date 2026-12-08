@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+
+<html lang="en" itemscope="" itemtype="http://schema.org/WebSite">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <link href="./css/select2.min.css" rel="stylesheet" />
+    <!-- <script src="./js/jquery.min.js"></script>   -->
+
+    <link rel="stylesheet" href="./css/styleLP.css" />
+
+    <link href="./css/main/treenode.css" rel="stylesheet" />
+    <link href="./css/main/RealizeLogin.css" rel="stylesheet" />
+    <link href="./css/main/RealizeSidebar.css" rel="stylesheet" />
+    <link href="./css/main/selectize.scss" rel="stylesheet" />
+
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <link rel="stylesheet" href="./css/bstreeview.min.css" />
+    <link rel="stylesheet" href="./css/jquery.mCustomScrollbar.min.css" />
+    <link rel="stylesheet" href="./css/fontawesome.css" />
+    <link href="./css/jquery-ui.css" rel="stylesheet" />
+    <link href="./css/semantic.css" rel="stylesheet" />
+    <link href="./css/bootstrap.min.css" rel="stylesheet" />
+    <link href="./css/tabulator.css" rel="stylesheet" />
+    <link href="./css/tabulator_semanticui.css" rel="stylesheet" />
+    <link href="./css/bootstrap-select.min.css" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="wrapper">
+      <nav id="sidebar">
+        <div class="row">
+          <button
+            type="button"
+            id="btnDismiss"
+            onclick="fnSideBarDismiss()"
+            title="Ẩn Sidebar"
+            class="col-md-11 myRight myButton"
+          >
+            <i class="fas fa-arrow-left"></i>
+          </button>
+		  <!-- TuanBA~MoveChangePasswordButtonToTop~20260113~BEGIN -->
+		  <button class="btn btn-secondary" type="button" id="openPasswordModal" onclick="openChangePasswordForm()" title="Đổi mật khẩu" style="font-weight:bold">
+							Đổi mật khẩu
+						</button>
+		  <!-- TuanBA~MoveChangePasswordButtonToTop~20260113~BEGIN -->
+        </div>
+		<!-- TuanBA3~AddSearchMenuFunction~20260113~BEGIN -->
+			<!--<div id="divTreeMenu"></div>-->
+			<div class="search-container">
+				<div class="input-group">
+					<input type="search" id="menuSearch" name="menu_search_filter" class="form-control" placeholder="Tìm kiếm menu..." autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" onblur="if(!this.value) this.setAttribute('readonly', 'readonly');" style="background-color:#fff;">
+					<div class="input-group-append">
+						<button class="myButton btn-group-custom" type="button" id="clearSearch" title="Xóa tìm kiếm">
+							<i class="fa fa-sync-alt"></i>
+						</button>
+					</div>
+				</div>
+				<div class="search-info" id="searchInfo"></div>
+			</div>
+			
+			<div class="tree-container">
+				<div id="divTreeMenu"></div>
+				<div id="noResults" class="no-results" style="display: none;">
+					<i class="fa fa-search fa-3x mb-3"></i>
+					<p>Không tìm thấy kết quả phù hợp</p>
+				</div>
+			</div>
+		<!-- TuanBA3~AddSearchMenuFunction~20260113~END -->
+      </nav>
+      <div class="my-page">
+        <div class="container-fluid header-custom">
+          <div class="card-header">
+            <div>
+              <button
+                type="button"
+                id="btnSidebarToggle"
+                class="myButton"
+                onclick="fnSidebarToggleClick()"
+              >
+                <svg
+                  class="svg-inline--fa fa-align-left fa-w-14"
+                  aria-hidden="true"
+                  focusable="false"
+                  data-prefix="fas"
+                  data-icon="align-left"
+                  role="img"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 448 512"
+                  data-fa-i2svg=""
+                >
+                  <path
+                    fill="currentColor"
+                    d="M12.83 352h262.34A12.82 12.82 0 0 0 288 339.17v-38.34A12.82 12.82 0 0 0 275.17 288H12.83A12.82 12.82 0 0 0 0 300.83v38.34A12.82 12.82 0 0 0 12.83 352zm0-256h262.34A12.82 12.82 0 0 0 288 83.17V44.83A12.82 12.82 0 0 0 275.17 32H12.83A12.82 12.82 0 0 0 0 44.83v38.34A12.82 12.82 0 0 0 12.83 96zM432 160H16a16 16 0 0 0-16 16v32a16 16 0 0 0 16 16h416a16 16 0 0 0 16-16v-32a16 16 0 0 0-16-16zm0 256H16a16 16 0 0 0-16 16v32a16 16 0 0 0 16 16h416a16 16 0 0 0 16-16v-32a16 16 0 0 0-16-16z"
+                  ></path>
+                </svg>
+              </button>
+              <!-- <img src="./img/msb-logo.svg" alt=""> -->
+            </div>
+            <div class="d-flex justify-content-center header-right-side" style="align-items:center; gap:8px;">
+              <button
+                type="button"
+                id="btnOpenSqlStudioTop"
+                onclick="fnOpenSqlStudio(null)"
+                title="Mở Biến đổi dữ liệu — Soạn SQL, xem dòng chảy dữ liệu và lập lịch chạy"
+                style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-radius:6px;padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(37,99,235,.35);"
+              >Biến đổi dữ liệu</button>
+              <span id="lblUserName" class="stick-right p-1"></span>
+              <span id="lblUserRole" class="stick-right p-1"></span>
+              <a href=".#" data-toggle="modal" data-target="#logoutModal">
+                <img
+                  class="header-logout"
+                  src="./img/logout-circle-r-line.png"
+                  alt=""
+                />
+              </a>
+            </div>
+          </div>
+        </div>
+		<!-- NGUYENLT~Change Password~20251017~BEGIN (20261125c: centered enterprise dialog, all IDs preserved) -->
+		<div id="changePasswordModal" class="dg-cp-backdrop" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="dgCpTitle" style="display: none;">
+			<div class="dg-cp-card">
+				<div class="dg-cp-hd">
+					<div class="dg-cp-title-wrap">
+						<span class="dg-cp-ico" aria-hidden="true">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+						</span>
+						<div>
+							<h3 id="dgCpTitle">Đổi mật khẩu</h3>
+							<p class="dg-cp-sub">Cập nhật mật khẩu đăng nhập tài khoản DataGov của bạn</p>
+						</div>
+					</div>
+					<button type="button" class="dg-icon-btn" onclick="closeChangePasswordForm()" title="Đóng (Esc)" aria-label="Đóng">
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+					</button>
+				</div>
+				<form id="changePasswordForm" class="dg-cp-bd" autocomplete="off" onsubmit="submitChangePassword(); return false;">
+					<div class="dg-cp-field">
+						<label for="oldPassword">Mật khẩu hiện tại</label>
+						<div class="dg-cp-inp-wrap">
+							<input type="password" class="dg-cp-input" id="oldPassword" name="old_password_dg" placeholder="Nhập mật khẩu hiện tại" autocomplete="current-password">
+							<button type="button" class="dg-cp-eye" onclick="toggleCpEye('oldPassword', this)" title="Hiện/ẩn mật khẩu" aria-label="Hiện/ẩn mật khẩu">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+							</button>
+						</div>
+					</div>
+					<div class="dg-cp-field">
+						<label for="newPassword">Mật khẩu mới</label>
+						<div class="dg-cp-inp-wrap">
+							<input type="password" class="dg-cp-input" id="newPassword" name="new_password_dg" placeholder="Nhập mật khẩu mới" autocomplete="new-password">
+							<button type="button" class="dg-cp-eye" onclick="toggleCpEye('newPassword', this)" title="Hiện/ẩn mật khẩu" aria-label="Hiện/ẩn mật khẩu">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+							</button>
+						</div>
+					</div>
+					<div class="dg-cp-field">
+						<label for="confirmPassword">Xác nhận mật khẩu mới</label>
+						<div class="dg-cp-inp-wrap">
+							<input type="password" class="dg-cp-input" id="confirmPassword" name="confirm_password_dg" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
+							<button type="button" class="dg-cp-eye" onclick="toggleCpEye('confirmPassword', this)" title="Hiện/ẩn mật khẩu" aria-label="Hiện/ẩn mật khẩu">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+							</button>
+						</div>
+					</div>
+					<div id="changePasswordMessage" class="dg-cp-msg" role="alert"></div>
+					<div class="dg-cp-ft">
+						<button type="button" id="btnChangePassword" onclick="closeChangePasswordForm()" class="dg-btn dg-btn-ghost">Hủy bỏ</button>
+						<button type="submit" id="btnSubmit" class="dg-btn dg-btn-primary">Cập nhật mật khẩu</button>
+					</div>
+				</form>
+			</div>
+        </div>
+        <!-- NGUYENLT~Change Password~20251017~END     -->
+        <div
+          class="modal fade"
+          id="logoutModal"
+          tabindex="-1"
+          role="dialog"
+          aria-hidden="true"
+        >
+          <div class="modal-dialog modal-dialog-centered dg-modal-sm">
+            <div class="modal-content">
+              <div class="modal-header">
+                <div class="dg-bm-title-row">
+                  <span class="dg-bm-ico dg-bm-ico-danger" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                  </span>
+                  <h4 class="dg-bm-title">Đăng xuất khỏi DataGov?</h4>
+                </div>
+                <button type="button" class="dg-icon-btn" data-dismiss="modal" title="Đóng (Esc)" aria-label="Đóng">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+              <div class="modal-body">
+                <p class="dg-bm-desc">Phiên làm việc hiện tại sẽ kết thúc. Bạn có thể đăng nhập lại bất cứ lúc nào.</p>
+                <div class="dg-bm-acts">
+                  <button type="button" class="dg-btn dg-btn-ghost cancelBtn" data-dismiss="modal">Hủy bỏ</button>
+                  <button type="button" class="dg-btn dg-btn-danger" data-dismiss="modal" onclick="fnLogoutSubmit()">Đăng xuất</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="MainTabs001">
+          <ul
+            role="tablist"
+            class="nav nav-tabs ui-tabs-nav ui-corner-all ui-helper-reset ui-helper-clearfix ui-widget-header ui-tabs-custom"
+          >
+            <li
+              id="tabTable"
+              role="tab"
+              tabindex="0"
+              class="nav-item active ui-tabs-tab ui-corner-top ui-state-default ui-tab ui-tabs-active ui-state-active tab-custom"
+              aria-controls="mytabs-1"
+              aria-labelledby="ui-id-1"
+              aria-selected="true"
+              aria-expanded="true"
+            >
+              <a
+                class="my-tab ui-tabs-anchor"
+                href="#mytabs-1"
+                role="presentation"
+                tabindex="-1"
+                id="ui-id-1"
+                >Bảng</a
+              >
+            </li>
+
+            <!-- <li id="tabEditor" role="tab" tabindex="0"
+                    class="nav-item active ui-tabs-tab ui-corner-top ui-state-default ui-tab ui-tabs-active ui-state-active tab-custom"
+                    aria-controls="mytabs-2" aria-labelledby="ui-id-1" aria-selected="true" aria-expanded="true"><a
+                        class="my-tab ui-tabs-anchor" href="#mytabs-2" role="presentation"
+                    tabindex="-1" id="ui-id-1">EDITOR</a></li>                    -->
+
+            <li
+              id="tabEditor"
+              role="tab"
+              tabindex="0"
+              class="nav-item active ui-tabs-tab ui-corner-top ui-state-default ui-tab tab-custom"
+              aria-controls="mytabs-2"
+              aria-labelledby="ui-id-1"
+              aria-selected="true"
+              aria-expanded="true"
+            >
+              <a
+                class="my-tab ui-tabs-anchor"
+                href="#mytabs-2"
+                role="presentation"
+                tabindex="-1"
+                id="ui-id-1"
+                >Editor</a
+              >
+            </li>
+
+            <li
+              id="tabChart"
+              role="tab"
+              tabindex="0"
+              class="nav-item active ui-tabs-tab ui-corner-top ui-state-default ui-tab tab-custom"
+              aria-controls="mytabs-3"
+              aria-labelledby="ui-id-1"
+              aria-selected="true"
+              aria-expanded="true"
+            >
+              <a
+                class="my-tab ui-tabs-anchor"
+                href="#mytabs-3"
+                role="presentation"
+                tabindex="-1"
+                id="ui-id-1"
+                >Trực quan</a
+              >
+            </li>
+
+            <li
+              id="tabRelationship"
+              role="tab"
+              tabindex="0"
+              onclick="openRelationShip()"
+              class="nav-item active ui-tabs-tab ui-corner-top ui-state-default ui-tab tab-custom"
+              aria-controls="mytabs-4"
+              aria-labelledby="ui-id-1"
+              aria-selected="true"
+              aria-expanded="true"
+            >
+              <a
+                class="my-tab ui-tabs-anchor"
+                href="#mytabs-4"
+                role="presentation"
+                tabindex="-1"
+                id="ui-id-1"
+                >Data Model Visualization</a
+              >
+            </li>
+            <!-- thienlv~add ETL monitor tab~20260429~start -->
+            <li
+              id="tabETL"
+              role="tab"
+              tabindex="0"
+              class="nav-item ui-tabs-tab ui-corner-top ui-state-default ui-tab tab-custom"
+              style="display: none;"
+              aria-controls="mytabs-5"
+              aria-labelledby="ui-id-5"
+              aria-selected="false"
+              aria-expanded="false"
+            >
+              <a
+                class="my-tab ui-tabs-anchor"
+                href="#mytabs-5"
+                role="presentation"
+                tabindex="-1"
+                id="ui-id-5"
+                >ETL monitor</a
+              >
+            </li>
+            <!-- thienlv~add ETL monitor tab~20260429~end -->
+            <!-- thienlv~add App khac tab~20260429~start -->
+            <li
+              id="tabAppOther"
+              role="tab"
+              tabindex="0"
+              class="nav-item ui-tabs-tab ui-corner-top ui-state-default ui-tab tab-custom"
+              style="display: none;"
+              aria-controls="mytabs-6"
+              aria-labelledby="ui-id-6"
+              aria-selected="false"
+              aria-expanded="false"
+            >
+              <a
+                class="my-tab ui-tabs-anchor"
+                href="#mytabs-6"
+                role="presentation"
+                tabindex="-1"
+                id="ui-id-6"
+                >Data Quality</a
+              >
+            </li>
+            <!-- thienlv~add App khac tab~20260429~end -->
+          </ul>
+
+          <div id="mytabs-1" class="container-fluid display-table">
+            <div id="divReportPanel001" class="row display-table-row">
+              <div class="body-wrap boxed-container">
+                <main>
+                  <section class="hero">
+                    <div class="container">
+                      <div class="hero-inner">
+                        <div class="hero-copy">
+                          <h1
+                            style="
+                              clear: both;
+                              color: #11103e;
+                              font-size: 46px;
+                              font-family: Fira Sans, sans-serif;
+                              font-weight: 600;
+                            "
+                          >
+                            Data System
+                          </h1>
+                          <p class="hero-paragraph"></p>
+                        </div>
+                        <div class="hero-media">
+                          <div class="header-illustration">
+                            <img
+                              class="header-illustration-image asset-light"
+                              src="./img/dist/header-illustration-light.svg"
+                              alt="Header illustration"
+                            />
+                          </div>
+                          <div class="hero-media-illustration">
+                            <img
+                              class="hero-media-illustration-image asset-light"
+                              src="./img/dist/hero-media-illustration-light.svg"
+                              alt="Hero media illustration"
+                            />
+                          </div>
+                          <div class="hero-media-container">
+                            <img
+                              class="hero-media-image asset-light"
+                              src="./img/dist/hero-media-light.svg"
+                              alt="Hero media"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </main>
+              </div>
+            </div>
+
+            <div id="divTablePanel001" class="row display-table-row">
+              <div class="col-md-12 col-sm-12 display-table-cell v-align">
+                <div class="row">
+                  <div class="col-md-12 col-sm-12 col-xs-12 float-left">
+                    <h2 id="divTableName001">Dữ liệu dòng tiền</h2>
+                  </div>
+                </div>
+                <div class="row myGrpButton">
+				<!--TuanBA~AddDatabaseSearchType~Changeclass~20251006~BEGIN-->
+                  <!--<div
+                    id="divPanelLeftButtons001"
+                    class="col-md-12 col-sm-9 col-xs-9"
+                  >-->				  
+                  <div id="divPanelLeftButtons001" class="col-md-9 col-sm-9 col-xs-9">
+                  <!--TuanBA~AddDatabaseSearchType~Changeclass~20251006~END-->
+                    <button
+                      type="button"
+                      id="btnTableSearch"
+                      onclick="fnTableSearch()"
+                      title="Truy vấn"
+                      class="myButton btn-group-custom"
+                    >
+                      <i class="fas fa-search"></i>
+                      <snap>Tìm</snap>
+                    </button>
+                    <!--
+                                <button type="button" id="btnTableFilter" onclick="fnTableFilter()" title="Điều kiện Lọc" class="myButton btn-group-custom">
+                                  <i class="fas fa-filter"></i>
+                                  <snap>Lọc</snap>
+                                </button>
+								-->
+
+                    <button
+                      type="button"
+                      id="btnTableAdd"
+                      onclick="fnTableCRUD(this)"
+                      title="Thêm"
+                      class="myButton disabled btn-group-custom"
+                    >
+                      <i class="fas fa-plus"></i>
+                      <snap>Thêm</snap>
+                    </button>
+                    <button
+                      type="button"
+                      id="btnTableCopy"
+                      onclick="fnTableCRUD(this)"
+                      title="Sao chép"
+                      class="myButton disabled btn-group-custom"
+                    >
+                      <i class="fas fa-copy"></i>
+                      <snap>Chép</snap>
+                    </button>
+                    <button
+                      type="button"
+                      id="btnTableDel"
+                      onclick="fnTableCRUD(this)"
+                      title="Xóa"
+                      class="myButton disabled btn-group-custom"
+                    >
+                      <i class="fas fa-eraser"></i>
+                      <snap>Xóa</snap>
+                    </button>
+
+                    <button
+                      type="button"
+                      id="btnTableDownload"
+                      onclick="fnTableCRUD(this)"
+                      title="Tải xuống"
+                      class="myButton btn-group-custom disabled"
+                    >
+                      <i class="fas fa-download"></i>
+                      <snap>Xuất</snap>
+                    </button>
+                    <button
+                      type="button"
+                      id="btnTableUpload"
+                      onclick="fnTableCRUD(this)"
+                      title="Tải lên"
+                      class="myButton btn-group-custom disabled"
+                    >
+                      <i class="fas fa-upload"></i>
+                      <snap>Tải</snap>
+                    </button>
+                    <!-- NGUYENLT~20260414~DocumentManagement START -->
+                    <button
+                      type="button"
+                      id="btnUploadDoc"
+                      onclick="fnTableCRUD(this)"
+                      title="Tải lên tài liệu"
+                      class="myButton btn-group-custom"
+                      style="display: none;"
+                    >
+                      <i class="fas fa-file-upload"></i>
+                      <snap>Tải tài liệu</snap>
+                    </button>
+                    <!-- NGUYENLT~20260414~DocumentManagement END -->
+                    <!-- NGUYENLT~20260623~Upload Dataset -->
+                    <button
+                      type="button"
+                      id="btnUploadDataset"
+                      onclick="fnTableCRUD(this)"
+                      title="Upload Dataset"
+                      class="myButton btn-group-custom"
+                      style="display: none;"
+                    >
+                      <i class="fas fa-file-excel"></i>
+                      <snap>Upload Dataset</snap>
+                    </button>
+                    <!-- NGUYENLT~20260623~Upload Dataset END -->
+                    <button
+                      type="button"
+                      id="btnTableSave"
+                      onclick="fnTableCRUD(this)"
+                      title="Lưu"
+                      class="myButton btn-group-custom disabled"
+                    >
+                      <i class="fas fa-save"></i>
+                      <snap>Lưu</snap>
+                    </button>
+                    
+                     <!-- <button
+                      type="button"
+                      id="btnTableSInsert"
+                      onclick="fnTableInsertLake(this)"
+                      title="Insert"
+                      class="myButton btn-group-custom disabled"
+                    >
+                      <snap>Insert Data Lake</snap>
+                    </button>  -->
+                    
+                    <!-- HaiTT~Maker/Checker~20260417~BEGIN  -->
+                    <button type="button" id="btnApproveRequest" onclick="fnTableCRUD(this)" title="Yêu cầu duyệt" class="myButton btn-group-custom">
+											  <i class="fas fa-paper-plane"></i>
+											  <snap>Yêu cầu duyệt</snap>
+								    </button> 
+                    <button type="button" id="btnApproveAccept" onclick="fnTableCRUD(this)" title="Duyệt" class="myButton btn-group-custom">
+											  <i class="fas fa-check-circle"></i>
+											  <snap>Phê duyệt</snap>
+								    </button>
+                    <button type="button" id="btnApproveReject" onclick="fnTableCRUD(this)" title="Từ chối duyệt" class="myButton btn-group-custom">
+											  <i class="fas fa-times-circle"></i>
+											  <snap>Từ chối duyệt</snap>
+								    </button>  
+					          <!-- HaiTT~Maker/Checker~20260417~END  -->
+
+					          <!-- TuanBA~AddRecacheRedis~20250814~BEGIN  -->
+                      <button type="button" id="btnRecacheRedis" onclick="fnRecacheRedis()" title="Recache Redis" class="myButton btn-group-custom disabled">
+											  <i class="fas fa-database"></i>
+											  <snap>Recache Redis</snap>
+								    </button> 
+					          <!-- TuanBA~AddRecacheRedis~20250814~END  -->
+					<!-- NGUYENLT~PII~20250814~BEGIN  -->		  
+					<button type="button" id="btnVisualizeTree" onclick="fnVisualizeTree()" title="Visualize Tree" class="myButton btn-group-custom disabled">
+											  <i class="fas fa-sync"></i>
+											  <snap>Visualize</snap>
+								</button> 
+					<!-- NGUYENLT~PII~20250814~END  -->			
+                    <!--Thienlv~DRDVisualize~20251001~BEGIN-->
+                    <button
+                      type="button"
+                      id="btnTableShowERD"
+                      onclick="fnTableViz()"
+                      title="ERD"
+                      class="myButton btn-group-custom disabled"
+                    >
+                      <i class="fa fa-project-diagram"></i>
+                      <snap>Hiển thị ERD</snap>
+                    </button>
+                    <!--Thienlv~DRDVisualize~20251001~END-->
+
+                    <!--TruongTX~Visualize~20251001~BEGIN-->
+                     <button
+                      type="button"
+                      id="btnTableVisual"
+                      onclick="fnVisualSQL()"
+                      title="Visual"
+                      class="myButton btn-group-custom disabled"
+                    >
+                     <i class="fa fa-chart-pie"></i>
+                      <snap>Visualize</snap>
+                    </button>
+                    <!--TruongTX~Visualize~20251001~END-->
+
+                    <!-- lync add refresh cache  -->
+                    <button
+                      type="button"
+                      id="btnTableReloadCache"
+                      onclick="fnTableCRUD(this)"
+                      title="Reload"
+                      class="myButton btn-group-custom disabled"
+                    >
+                      <i class="fa fa-desktop"></i>
+                      <snap>Refresh HTML</snap>
+                    </button>
+                    <!-- end lync  -->
+
+                    <div
+                      class="form-check form-switch"
+                      id="divSaveToTable"
+                      style="padding-top: 15px"
+                    >
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        role="switch"
+                        id="flexSwitchCheckDefault"
+                        onchange="fnSwitchChange(this)"
+                      />
+                      <label
+                        class="form-check-label"
+                        for="flexSwitchCheckDefault"
+                        >Lưu thành Table</label
+                      >
+                    </div>
+                    <!--
+                                <input style="float:right; border: 1px solid; border-radius: 5px;" type="text" id="txtFriend" name="fname">
+								<-->
+                  </div>
+                  <!-- <div id="divPanelRightButtons001" class="float-right col-md-3 col-sm-3 col-xs-3"> -->
+                  <!-- <input id="chkGenRule" type="checkbox" class="checkbox float-right"/> -->
+                  <!-- <input id="chkAuthInput" type="checkbox" class="checkbox float-right"/> -->
+                  <!-- </div> -->
+					<!--TuanBA~VNPT~AddDatabaseSearchType~20251006~BEGIN-->   
+					  <div id="divPanelRightButtons001" class="col-md-3 col-sm-9 col-xs-9">
+						<div id="divDBSearchType" style="display:flex;align-self: center;padding-right: 1vw; justify-content: flex-end;">
+						  <h2 class="dg-search-type-label" style="display:flex;padding-top:0.3rem;">Kiểu tìm kiếm&nbsp;&nbsp;</h2>                    
+						  <!--<input class="tgl tgl-skewed" id="DBSearchTypeSwitch" type="checkbox" checked onchange="fnDBSearchTypeSwitchChange(this)"/>                  
+						  <label style="display:flex;align-self: center;" class="tgl-btn" data-tg-off="Chính xác" data-tg-on="Bao gồm" for="DBSearchTypeSwitch"></label>--> 
+						  <div class="switch-container switch-toggle-slide" id="DBSearchTypeSwitch" onclick="fnDBSearchTypeSwitchChange(id)">
+							<span class="activeSpan" style="max-width: 90px; width: 50%; left: 0px;"></span>
+							<div class="switch-slide" id="slide-on" style="max-width: 90px;width:50%;font-size:clamp(0.6rem, 1vw, 1rem);">Bao gồm</div>
+							<div class="switch-slide" id="slide-off" style="max-width: 90px;width:50%;font-size:clamp(0.6rem, 1vw, 1rem);">Chính xác</div>
+						  </div>
+						</div>                    
+					  </div>           
+					<!--TuanBA~VNPT~AddDatabaseSearchType~20251006~END-->
+                </div>
+                <div class="row">
+                  <div class="container"></div>
+                </div>
+                <div id="divAllDialogs" class="user-dashboard">
+                  <div
+                    id="divDialogSQLCellEditor"
+                    style="display: none"
+                    title="Soạn thảo công thức"
+                  >
+                    <div id="divCellEditorContainer">
+                      <form>
+                        <textarea
+                          id="txtSQLCellCode"
+                          name="txtSQLCellCode002"
+                          style="display: none"
+                        >
+                        </textarea>
+                      </form>
+                    </div>
+                  </div>
+                  <div id="divChartSliderDialog" title="Tùy chỉnh Chart">
+                    <div class="col-md-12 col-sm-12 col-xs-12 gutter">
+                      <div class="field myRequired">
+                        <label>Số tầng</label>
+                        <div id="sliLevel">
+                          <div class="ui-slider-handle sliderchild"></div>
+                        </div>
+                      </div>
+                      <div class="field myRequired">
+                        <label>Độ dài đường nối</label>
+                        <div id="sliLinkLength">
+                          <div class="ui-slider-handle sliderchild"></div>
+                        </div>
+                      </div>
+                      <div class="field myRequired">
+                        <label>Sức mạnh liên kết</label>
+                        <div id="sliLinkStrength">
+                          <div class="ui-slider-handle sliderchild"></div>
+                        </div>
+                      </div>
+                      <div class="field myRequired">
+                        <label>Chênh lệch bán kính</label>
+                        <div id="sliRadiusDiff">
+                          <div class="ui-slider-handle sliderchild"></div>
+                        </div>
+                      </div>
+                      <div class="field myRequired">
+                        <label>Bán kính chính</label>
+                        <div id="sliRadiusMain">
+                          <div class="ui-slider-handle sliderchild"></div>
+                        </div>
+                      </div>
+                      <div class="field myRequired">
+                        <label>Bán kính tối thiểu</label>
+                        <div id="sliRadiusMin">
+                          <div class="ui-slider-handle sliderchild"></div>
+                        </div>
+                      </div>
+                      <div class="field myRequired">
+                        <label>Bán kính tối đa</label>
+                        <div id="sliRadiusMax">
+                          <div class="ui-slider-handle sliderchild"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- lync add  -->
+                <!-- <div>
+                  <select id="filter-field">
+                    <option></option>
+                  </select>
+
+                  <select id="filter-type">
+                    <option value="=">=</option>
+                    <option value="!=">!=</option>
+                  </select>
+
+                  <input
+                    id="filter-value"
+                    type="text"
+                    placeholder="value to filter advance"
+                  />
+
+                  <button id="filter-clear">Clear Filter</button>
+                </div>  -->
+                <!-- end lync  -->
+
+                <div class="user-dashboard">
+                  <div class="row">
+                    <div class="col-md-12 col-sm-12 col-xs-12 gutter">
+                      <div id="divTableList001" style="height: 450px"></div>
+					  
+					  <!-- TuanBA~VNPT~TreeViewPopUp~20251111~BEGIN -->
+						<div id="treeViewModal" style="display:none;">
+							<div class="modal-content">
+								<div class="modal-header">
+									<h2 id="treeViewTitle">Tree View - Hierarchical Details</h2>
+									<button class="close-btn" onclick="closeTreeView()">&times;</button>
+								</div>
+								<div class="modal-body">
+									<div class="controls">
+										<button class="myButton btn-group-custom" onclick="treeViewExpandAll()">Expand All</button>
+										<button class="myButton btn-group-custom" onclick="treeViewCollapseAll()">Collapse All</button>
+										<button class="myButton btn-group-custom" onclick="treeViewClearFilters()">Clear All Filters</button>
+									</div>
+									
+									<div id="treeViewTable"></div>
+								</div>
+							</div>
+						</div>
+					  <!-- TuanBA~VNPT~TreeViewPopUp~20251111~END -->
+					  
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="mytabs-2" class="container-fluid display-table">
+            <div id="dgStudioHost" class="dg-studio-host">
+              <div class="dg-studio-bar">
+                <div class="dg-studio-bar-left">
+                  <strong>Biến đổi dữ liệu</strong>
+                  <span class="dg-studio-sub">Soạn thảo SQL · Xem nguồn gốc dữ liệu · Lập lịch nạp tự động</span>
+                </div>
+                <div class="dg-studio-bar-actions">
+                  <button type="button" id="btnStudioReload" class="dg-btn dg-btn-ghost" title="Tải lại Biến đổi dữ liệu">Tải lại</button>
+                  <button type="button" id="btnStudioPopout" class="dg-btn dg-btn-primary" onclick="fnOpenSqlStudio(null)" title="Mở Biến đổi dữ liệu trong tab trình duyệt riêng">Mở tab riêng ↗</button>
+                </div>
+              </div>
+              <div id="dgStudioFrameWrap" class="dg-studio-frame-wrap">
+                <div id="dgStudioPlaceholder" class="dg-embed-placeholder">
+                  <div class="dg-embed-card">
+                    <h3>Biến đổi dữ liệu</h3>
+                    <p>Đang mở Biến đổi dữ liệu bằng phiên đăng nhập DataGov của bạn…</p>
+                    <div class="dg-embed-actions">
+                      <button type="button" class="dg-btn dg-btn-primary" id="btnStudioRetry">Kết nối lại</button>
+                    </div>
+                  </div>
+                </div>
+                <iframe id="dgStudioFrame" class="dg-embed-iframe" title="Biến đổi dữ liệu"></iframe>
+              </div>
+            </div>
+          </div>
+
+          <div id="mytabs-3">
+            <div id="divReportChartBox" class="ui form form002">
+              <div class="field myRequired">
+                <label>Loại đồ thị</label>
+                <input
+                  id="txtChartType"
+                  type="text"
+                  class="txtFormField"
+                  placeholder="Loại đồ thị"
+                  value=""
+                  required=""
+                />
+              </div>
+            </div>
+            <div id="divReportTreeBox" class="ui form form002">
+              <div class="field myRequired">
+                <label>Lựa chọn</label>
+                <input
+                  id="txtTreeType"
+                  type="text"
+                  class="txtFormField"
+                  placeholder="Lựa chọn"
+                  value=""
+                  required=""
+                />
+              </div>
+              <div class="col-md-12 col-sm-12 col-xs-12">
+                <button
+                  type="button"
+                  id="btnChartOptions"
+                  onclick="fnReportClick(this.id)"
+                  title="Tùy chỉnh"
+                  class="myButton"
+                >
+                  <i class="fas fa-cogs"></i>
+                  <snap>Tùy chỉnh</snap>
+                </button>
+              </div>
+            </div>
+            <div class="container col-md-12 my-page row">
+              <div id="divChartCandle" class=""></div>
+              <div
+                id="divChartProduct"
+                class="col-md-12"
+                style="overflow-x: scroll; overflow-y: scroll"
+                width="1440"
+                height="1024"
+              ></div>
+            </div>
+          </div>
+
+          <div id="mytabs-4" style="height: 800px; padding: 0;">
+            <div class="app-container-erd">
+                <div class="sidebar-erd" id="sidebar-erd">
+                    <div style="margin-bottom: 10px;">
+                        <h3 class="sidebar-title-erd" style="margin: 0; border: none; padding: 0;">Danh sách bảng</h3>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <input type="text" id="erdSidebarSearch" class="form-control" placeholder="Tìm kiếm bảng..." oninput="onErdSidebarSearch()">
+                    </div>
+                    <div id="table-list-erd">
+                        <!-- Sidebar items generated here -->
+                    </div>
+                </div>
+                <div class="sidebar-resizer" id="sidebar-resizer"></div>
+
+                <div class="canvas-container-erd" id="canvas-container-erd">
+                    <div class="canvas-erd" id="canvas-erd">
+                        <!-- Tables will be dropped here -->
+                    </div>
+                    <button id="clear-erd-canvas" class="btn btn-danger btn-sm" onclick="clearAllErdCanvas()" style="position: absolute; top: 15px; right: 15px; z-index: 1000; border-radius: 4px; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
+                        <i class="fas fa-trash-alt"></i> Clear All
+                    </button>
+                </div>
+            </div>
+          </div>
+          <!-- thienlv~add ETL monitor tab~20260429~start -->
+          <div id="mytabs-5" class="container-fluid display-table" style="display: none; padding: 0;">
+            <iframe
+              id="etlMonitorIframe"
+              width="100%"
+              style="height: calc(100vh - 96px); border: none; display: none;"
+            ></iframe>
+            <div id="dgEtlEmptyState" class="dg-embed-placeholder">
+              <div class="dg-embed-card">
+                <h3>ETL Monitor chưa cấu hình URL nội bộ</h3>
+                <p>Sử dụng <strong>Giám sát nạp dữ liệu</strong> để theo dõi tiến trình nạp bảng trực tiếp.</p>
+                <div class="dg-embed-actions">
+                  <button type="button" class="dg-btn dg-btn-primary" onclick="window.dgWorkspace ? window.dgWorkspace.go('monitor') : (window.dgAppShell && window.dgAppShell.setMonitorSubtab('studio'))">Mở Giám sát nạp dữ liệu</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- thienlv~add ETL monitor tab~20260429~end -->
+          <!-- thienlv~add App khac tab~20260429~start -->
+          <div id="mytabs-6" class="container-fluid display-table" style="display: none; padding: 0;">
+            <iframe
+              id="appOtherIframe"
+              width="100%"
+              style="height: calc(100vh - 96px); border: none; display: none;"
+            ></iframe>
+            <div id="dgDqEmptyState" class="dg-embed-placeholder">
+              <div class="dg-embed-card">
+                <h3>Chất lượng dữ liệu</h3>
+                <p>Bạn có thể quản trị quy tắc chất lượng trong mục <strong>Chất lượng</strong> hoặc theo dõi trạng thái nạp bảng tại <strong>Giám sát nạp dữ liệu</strong>.</p>
+                <div class="dg-embed-actions">
+                  <button type="button" class="dg-btn dg-btn-primary" onclick="window.dgWorkspace ? window.dgWorkspace.go('monitor') : (window.dgAppShell && window.dgAppShell.setMonitorSubtab('studio'))">Mở Giám sát nạp dữ liệu</button>
+                  <button type="button" class="dg-btn dg-btn-ghost" onclick="window.dgWorkspace ? window.dgWorkspace.go('explore') : (window.dgAppShell && window.dgAppShell.switchWorkspace('catalog'))">Về Danh mục dữ liệu</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- thienlv~add App khac tab~20260429~end -->
+        </div>
+      </div>
+
+      <div
+        class="modal"
+        id="uploadModal"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4>Tải File</h4>
+            </div>
+            <div class="modal-body">
+              <div style="display: flex">
+                <div class="filter_adv">
+                  <label>Chọn file:</label>
+                  <input
+                    style="margin: 0px 5px"
+                    id="fleUpload"
+                    multiple
+                    type="file"
+                    name="fleUpload"
+                  />
+                  <!-- <input style="margin: 0px 5px" type="file" id="fleUpload" name="fileUpload"> -->
+                </div>
+                <div class="filter_adv">
+                  <a
+                    class="my-tab"
+                    onclick="fnTableCRUD(this)"
+                    id="btnTableDownloadTemplate"
+                    ><i class="fas fa-download"></i> Tải template</a
+                  >
+                </div>
+              </div>
+              <div class="actionsBtns">
+                <div>
+                  <button
+                    style="border-color: coral"
+                    type="submit"
+                    class="btn btn-default btn-primary"
+                    data-dismiss="modal"
+                    onclick="fnUploadFile()"
+                  >
+                    Tải
+                  </button>
+                  <button class="btn btn-default" data-dismiss="modal">
+                    Hủy bỏ
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NGUYENLT~20260623~Upload Dataset Modal -->
+      <div class="modal" id="uploadDatasetModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4>Upload Dataset To Lake</h4>
+            </div>
+            <div class="modal-body">
+              <div class="form-group">
+                <label>Dataset Name:</label>
+                <input type="text" id="txtDatasetName" class="form-control" placeholder="Tên dataset" />
+              </div>
+              <div class="form-group mt-2">
+                <label>Description:</label>
+                <input type="text" id="txtDatasetDesc" class="form-control" placeholder="Mô tả" />
+              </div>
+              <div class="form-group mt-2">
+                <label>Chọn file (.xlsx):</label>
+                <input id="fleUploadDataset" type="file" name="fleUploadDataset" accept=".xlsx" class="form-control" />
+              </div>
+              <div class="actionsBtns mt-3">
+                <div>
+                  <button style="border-color: coral" type="button" class="btn btn-default btn-primary" data-dismiss="modal" onclick="fnUploadDatasetTrigger()">
+                    Upload
+                  </button>
+                  <button type="button" class="btn btn-default" data-dismiss="modal">
+                    Hủy bỏ
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- NGUYENLT~20260623~Upload Dataset Modal END -->
+
+      <!-- Sonvh~20260714~FREQ_RUN_FINAL_VIEW: modal khai báo tên hiển thị -->
+      <div class="modal" id="freqRegisterModal" tabindex="-1" role="dialog" aria-hidden="true"
+           data-backdrop="static" data-keyboard="false">
+        <div class="modal-dialog modal-lg">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4>Khai báo tên hiển thị</h4>
+            </div>
+            <div class="modal-body">
+              <p style="color:#555;margin-bottom:10px">
+                Vui lòng nhập tên tiếng Việt cho các view/bảng chưa được khai báo (<span style="color:red">*</span>).
+                Các mục đã có tên sẽ được giữ nguyên (không thể sửa ở đây).
+              </p>
+              <table class="table table-bordered table-sm" id="freqRegisterTable">
+                <thead>
+                  <tr>
+                    <th style="width:45%">Tên View/Bảng</th>
+                    <th>Tên hiển thị (tiếng Việt) <span style="color:red">*</span></th>
+                  </tr>
+                </thead>
+                <tbody id="freqRegisterTableBody"></tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-primary" onclick="fnConfirmFreqRegister()">Xác nhận &amp; Lưu</button>
+              <button type="button" class="btn btn-default" data-dismiss="modal">Hủy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- END Sonvh~20260714~FREQ_RUN_FINAL_VIEW -->
+
+      <div
+        class="modal"
+        id="uploadProgressPopup"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+        data-keyboard="false"
+      >
+        <div class="modal-dialog modal-md">
+          <div id="page-wrap">
+            <div class="meter orange">
+              <span id="progress_line"></span>
+              <div class="snippet" data-title="dot-flashing">
+                <div class="stage">
+                  <p>Tài liệu đang được tải lên</p>
+                  <div class="dot-flashing"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        class="modal"
+        id="commonModal"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-dialog-centered dg-modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <div class="dg-bm-title-row">
+                <span class="dg-bm-ico dg-bm-ico-info" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </span>
+                <h4 class="dg-bm-title">Thông báo</h4>
+              </div>
+              <button type="button" class="dg-icon-btn" data-dismiss="modal" title="Đóng (Esc)" aria-label="Đóng">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="modal-body">
+              <p class="dg-bm-desc" style="white-space: pre-wrap;" id="commonAlertContent"></p>
+              <div class="dg-bm-acts">
+                <button
+                  type="button"
+                  class="dg-btn dg-btn-primary"
+                  data-dismiss="modal"
+                >
+                  Đã hiểu
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="modal"
+        id="modalWarningErrorData"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600">Cảnh báo</h4>
+            </div>
+            <div class="modal-body">
+              <p id="messageError" style="color: black">
+                Dữ liệu trong file không hợp lệ!!<br />
+              </p>
+              <div class="actionsBtns">
+                <button class="btn btn-danger cancelBtn" data-dismiss="modal">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="modal"
+        id="modalWarningNotFile"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600">Cảnh báo</h4>
+            </div>
+            <div class="modal-body">
+              <p style="color: black">Bạn chưa chọn file!<br /></p>
+              <div class="actionsBtns">
+                <button class="btn btn-danger cancelBtn" data-dismiss="modal">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="modal"
+        id="modalWarningWhenFilter"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600">Cảnh báo</h4>
+            </div>
+            <div class="modal-body">
+              <p id="messageError" style="color: black">
+                Chọn báo cáo để tìm kiếm!!<br />
+              </p>
+              <div class="actionsBtns">
+                <button class="btn btn-danger cancelBtn" data-dismiss="modal">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="modal"
+        id="modalWarningSearchNoData"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600">Cảnh báo</h4>
+            </div>
+            <div class="modal-body">
+              <p style="color: black">
+                Không tìm thấy dữ liệu thích hợp!<br />
+              </p>
+              <div class="actionsBtns">
+                <button class="btn btn-danger cancelBtn" data-dismiss="modal">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="modal"
+        id="modalWarningNoData"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600">Cảnh báo</h4>
+            </div>
+            <div class="modal-body">
+              <p style="color: black">
+                Không có dữ liệu nào để tải xuống!<br />
+              </p>
+              <div class="actionsBtns">
+                <button class="btn btn-danger cancelBtn" data-dismiss="modal">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="modal"
+        id="modalWarningUnique"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600">Cảnh báo</h4>
+            </div>
+            <div class="modal-body">
+              <p style="color: black">
+                Thêm bản ghi mới không thành công, dữ liệu bị trùng!<br />
+              </p>
+              <div class="actionsBtns">
+                <button class="btn btn-danger cancelBtn" data-dismiss="modal">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="modal"
+        id="confirmSaveModal"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600">Xác nhận lưu?</h4>
+            </div>
+            <div class="modal-body">
+              <p style="color: black">Bạn có muốn lưu không? <br /></p>
+              <div class="actionsBtns">
+                <button
+                  type="button"
+                  class="btn btn-default btn-danger"
+                  data-dismiss="modal"
+                  onclick="fnSave()"
+                  style="background: green !important"
+                >
+                  Yes
+                </button>
+                <button
+                  class="btn btn-default cancelBtn"
+                  data-dismiss="modal"
+                  style="background: red !important"
+                >
+                  No
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="modal" id="confirmFormSaveModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog modal-sm">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 style="font-weight: 600;">Xác nhận lưu?</h4>
+                    </div>
+                    <div class="modal-body">
+                        <p style="color: black;">Bạn có muốn lưu không? <br/></p>
+                        <div class="actionsBtns">
+                            <button type="submit" class="btn btn-default btn-danger" data-dismiss="modal"
+                                    onclick="fnFormSaveData()"> Yes
+                            </button>
+                            <button class="btn btn-default cancelBtn" data-dismiss="modal">No</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> -->
+      <div
+        class="modal"
+        id="IdNoDelete"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600; color: red">Cảnh báo</h4>
+            </div>
+            <div class="modal-body">
+              <p style="color: rgb(42, 79, 200)">
+                Bạn không được xóa dữ liệu của User khác! <br />
+              </p>
+              <div class="actionsBtns">
+                <button class="btn btn-default cancelBtn" data-dismiss="modal">
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="modal"
+        id="IdCheck_CALCMAP001"
+        tabindex="-1"
+        role="dialog"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600; color: red">Cảnh báo</h4>
+            </div>
+            <div class="modal-body">
+              <p style="color: black">
+                Giá trị của trường Purpose_Code, Table_To, Table_From phải khác
+                giá trị trong trường DESTINATION_VIEW ! <br />
+              </p>
+              <div class="actionsBtns">
+                <button class="btn btn-default cancelBtn" data-dismiss="modal">
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="timeoutModal" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-sm">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h4 style="font-weight: 600">Hết phiên đăng nhập!</h4>
+            </div>
+            <!-- <div class="modal-body">
+										<p style="color: black;">Bạn đã hết phiên đăng nhập sẽ tự đăng xuất sau 30s nữa. Bạn có muốn tiếp tục không? <br/></p>
+										<div class="actionsBtns">
+												<button class="btn btn-default cancelBtn" id="btnCancel" onclick="fnClearTimeOut()" data-dismiss="modal">Tiếp tục</button>
+										</div>
+								</div> -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="modal"
+      id="dialogModal"
+      tabindex="-1"
+      role="dialog"
+      aria-hidden="true"
+	  data-backdrop="static"
+      data-keyboard="false"
+    >
+      <div class="modal-dialog modal-fullscreen" role="document">
+        <!--TuanBA~VNPT~AddContextMenuForEditor~20260130~BEGIN-->
+        <!--<div class="modal-content">-->
+        <div class="modal-content" id="erdModalContent" style="background-color:rgba(0, 0, 0, .05);display:none">
+          <div class="modal-dialog modal-xl" role="document" style="max-width:95%;">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title"></h5>
+                <button class="modal-close-btn editor-erd-modal-close-btn" id="erdModalContent-close-btn" onclick = "fnCloseErdModalContent();">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button> 
+              </div>
+
+              <div class="modal-body" style="padding:0;">
+                <!-- QUAN TRỌNG: iframe để nhúng editor_erd_template.html -->
+                <iframe id="editorErdIframe" src="about:blank"
+                        style="width:100%;height:80vh;border:0;"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-content" id="sqlEditorModalContent">
+        <!--TuanBA~VNPT~AddContextMenuForEditor~20260130~END-->
+          <div class="modal-header" style="display: flex; align-items: center;">
+            <h4 class="modal-title">SQL Editor</h4>
+            <div style="display: flex; align-items: center; margin-left: auto; margin-right: 20px; gap: 10px;">
+                <button
+                    type="button"
+                    onclick="fnOpenSqlStudioFromEditor()"
+                    title="Chuyển SQL hiện tại sang Biến đổi dữ liệu"
+                    style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-radius:5px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;"
+                >Mở trong Biến đổi dữ liệu</button>
+                <label for="queryEngineSelect" style="margin-right: 6px; margin-bottom: 0; font-weight: bold;">Query Engine:</label>
+                <select id="queryEngineSelect" class="form-control" style="width: auto; height: 30px; padding: 0 10px;">
+                    <option value="singlestore">SingleStore</option>
+                    <option value="oracle">Oracle</option>
+                </select>
+            </div>
+			<!--TuanBA~VNPT~AddContextMenuForEditor~20260130~BEGIN-->
+            <textarea id="DBCopyTextArea" style="display:none;opacity: 0;"></textarea>
+            <!--TuanBA~VNPT~AddContextMenuForEditor~20260130~END-->
+          </div>
+          <div class="modal-body">
+            <div class="editor-container">
+              <!-- <textarea class="custom-textarea" id="sqlQuery" placeholder="Nhập câu lệnh SQL"></textarea> -->
+
+              <!-- <div id="codeInput" class="codeInput" contenteditable="true" onkeypress="initSQLSyntaxHighlighting()"></div> -->
+              <textarea
+                id="sqlEditor"
+                class="custom-textarea"
+                placeholder="Nhập câu lệnh SQL"
+              >
+              </textarea>
+              <!-- <input
+                type="text"
+                class="custom-autocomplete"
+                id="autocomplete"
+                placeholder="Tìm kiếm bảng"
+                list="tableList"
+              /> -->
+			  
+			<!--TuanBA~Commented~AddDatabaseExplorerFunction~20260128~BEGIN-->
+			
+			<!--   <!-- lync~20250828~AddGenFileUploadParam~BEGIN  -->
+            <!-- <!-- <div class="modal-body"> -->
+            <!-- <div>
+            <!--   <div class="editor-container">
+            <!--     <div style="display:flex; gap:20px; align-items:flex-start; width:100%;">
+            <!--       <div class="editor-left">
+            <!--         <textarea id="sqlEditor" placeholder="Nhập câu lệnh SQL" style="display:none;"></textarea>
+            <!--         <!-- CodeMirror sẽ chèn <div class="CodeMirror">…</div> ngay trong khối này -->
+            <!--       </div>
+            <!--       <div style="display:flex; flex-direction:column; gap:10px; min-width:280px; max-width:420px;">
+            <!--         <!-- <input type="text" placeholder="Tìm kiếm bảng" list="tableList" data-field="source_table"
+            <!--           style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:6px; outline:none;" /> -->
+            <!--         <p style="margin:8px 0 4px; font-weight:600; color:#6b7280; letter-spacing:.3px;">DESTINATION_VIEW:
+            <!--         </p>
+            <!--         <input id="destination_view" type="text" placeholder="Nhập tên DESTINATION_VIEW"
+            <!--           data-field="destination_view"
+            <!--           style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:6px; outline:none;" />
+            <!--         <p style="margin:8px 0 4px; font-weight:600; color:#6b7280; letter-spacing:.3px;">PURPOSE_CODE:</p>
+            <!--         <input id="purpose_code" type="text" placeholder="Nhập tên PURPOSE_CODE" data-field="purpose_code"
+            <!--           style="width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:6px; outline:none; margin-bottom: 10px" />
+            <!--       </div>
+			<!-- 
+            <!--       
+            <!--     </div>
+            <!--     <datalist id="tableList"></datalist>
+            <!--   </div>
+            <!--       <button class="btn btn-success mt-2" onclick="genParamFile()" style="background-color: #0060aa;margin-left: 20px;"
+            <!--         id="getValueButton">
+            <!--         Create a parameter file.
+            <!--       </button>
+            <!--       
+            <!-- </div>
+            <!-- <!-- lync~20250828~AddGenFileUploadParam~END  -->	
+			
+			<!--TuanBA~Commented~AddDatabaseExplorerFunction~20260128~END-->
+			
+				<!--PHUCDQ~AddDatabaseExplorerFunction~20260128~BEGIN-->
+				<div id="sidebar-explorer">
+					  <div class="sidebar-title"><span id="sidebar-explorer-title-text">DATABASE EXPLORER</span><div class="sidebar-title-btn"></div></div>
+					  <!--Sonvh~AddSchemaSelectSS~20260723~BEGIN-->
+					  <div class="sidebar-schema-select-wrapper" id="sidebar-schema-select-wrapper">
+						  <label for="db-schema-select" class="sidebar-schema-select-label">Schema:</label>
+						  <select id="db-schema-select" class="sidebar-schema-select">
+							  <option value="vnptraw_daily">vnptraw_daily</option>
+							  <option value="coe_dev">coe_dev</option>
+						  </select>
+					  </div>
+					  <!--Sonvh~AddSchemaSelectSS~20260723~END-->
+					  <div id="tree-container">
+						  <ul id="tree-root"></ul>
+					  </div>
+				</div>
+				<!--PHUCDQ~AddDatabaseExplorerFunction~20260128~END-->
+				<datalist id="tableList"></datalist>
+            </div>
+			
+			
+            <!-- <div class="custom-result-table" id="resultTable"></div> -->
+
+            <div class="row">
+              <div class="col-md-12 col-sm-12 col-xs-12 float-left">
+                <button
+                  class="btn btn-success mt-2"
+                  onclick="fnExecuteSQL()"
+                  style="background-color: #0060aa"
+                  id="getValueButton"
+                >
+                  Run Query &amp; Apply View
+                </button>
+				
+                <button
+                  class="btn btn-success mt-2"
+                  onclick="resetCodeInput()"
+                  style="margin-left: 5px; background-color: #0060aa"
+                >
+                  Reset
+                </button>
+                  <button class="btn btn-success mt-2" onclick="fnExportFilter()" style="margin-left:5px;background-color: #0060aa;">Export Filter</button>  
+                <button class="btn btn-success mt-2" onclick="fnExportAll()" style="margin-left:5px;background-color: #0060aa;">Export All</button>
+               <button class="btn btn-success mt-2" onclick="formatSQL()" style="margin-left:5px;background-color: #0060aa;">Format Code</button> 
+               <button class="btn btn-success mt-2" onclick="fnSqlLineage()" style="margin-left:5px;background-color: #0060aa;">Sql Lineage</button>
+               <!--Sonvh ~ 20260809 ~ Nut Tham So-->
+               <button class="btn btn-success mt-2" onclick="fnOpenParamFile()" style="margin-left:5px;background-color: #0060aa;">Tham Số</button>
+                <button
+                  class="btn btn-success mt-2"
+                  onclick="closeDialog()"
+                  data-dismiss="modal"
+                  style="margin-left: 5px; background-color: #0060aa"
+                >
+                  Close
+                </button>
+				
+              </div>
+            </div>
+
+            <div class="row" style="margin-top: 15px">
+              <div class="container">
+                <hr class="style-eight" />
+              </div>
+            </div>
+            <div class="user-dashboard">
+              <div class="row">
+                <div class="col-md-12 col-sm-12 col-xs-12 gutter">
+				<div 
+					id="Editor_time" 
+					style="color: rgb(255, 255, 255);
+						display: none;
+						font-size: 20px;
+						font-family: 'Arial',
+						sans-serif;
+						padding: 10px;
+						background-color:
+						rgba(136, 136, 136, 1);">
+				</div>
+                  <div
+                    id="divTableList002"
+                    style="height: 450px; margin-top: 15px"
+                  ></div>
+                  <!-- update0204 -->
+                  <div
+                    id="Editor_errorMessage"
+                    style="
+                      color: rgb(150, 78, 78);
+                      display: none;
+                      font-size: 20px;
+                      font-family: 'Arial', sans-serif;
+                      padding: 10px;
+                      background-color: #ffe6e6;
+                    "
+                  ></div>
+                  <div id="divTableList003" style="visibility: hidden"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+	<!-- Thienlv~DRDVisualize~20251001~BEGIN -->
+    <div class="modal" id="erdModal" tabindex="-1" role="dialog" aria-hidden="true">
+      <div class="modal-dialog modal-xl" role="document" style="max-width:95%;">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">ERD</h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+              <span>&times;</span>
+            </button>
+          </div>
+
+          <div class="modal-body" style="padding:0;">
+            <!-- QUAN TRỌNG: iframe để nhúng erd_template.html -->
+            <iframe id="erdIframe" src="about:blank"
+                    style="width:100%;height:80vh;border:0;"></iframe>
+          </div>
+
+          <div class="modal-footer">
+            <button class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Thienlv~DRDVisualize~20251001~end -->
+	<dialog id="sessionDialog" style="padding: 20px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 450px; margin-bottom: 30%;">
+        <div id="dialog-title" style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+        <div>Phiên của bạn đã hết hạn do sau 30p không hoạt động. Vui lòng đăng nhập lại.</div>
+        <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+            <button class="btn" onclick="fnLogoutSubmit()" style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+        </div>
+    </dialog>
+
+    <dialog id="sqlCheckDialog" style="padding: 40px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 400px;">
+        <div id="dialog-title" style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+        <div>Editor không được để trống!</div>
+        <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+            <button class="btn" onclick="document.getElementById('sqlCheckDialog').close()" style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+        </div>
+    </dialog>
+
+    <dialog id="sqlTextDialog" style="padding: 20px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 400px;">
+        <div id="dialog-title" style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+        <!-- xpupdate20260903 -->
+        <div>Bạn chỉ được dùng lệnh SELECT hoặc WITH!</div>
+        <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+            <button class="btn" onclick="document.getElementById('sqlTextDialog').close()" style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+        </div>
+    </dialog>
+	<!-- Sonvh bổ sung 20251225 BEGIN -->
+    <dialog id="sqlCreateViewDialog" style="padding: 20px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 400px;">
+        <div id="dialog-title" style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+        <!--Sonvh ~ 20260415 ~ Thong bao Apply View chi cho CREATE VIEW, DROP VIEW, SELECT-->
+        <div>Bạn chỉ được sử dụng CREATE VIEW, DROP VIEW hoặc truy vấn!</div>
+        <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+            <button class="btn" onclick="document.getElementById('sqlCreateViewDialog').close()" style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+        </div>
+    </dialog>
+    <!-- Sonvh bổ sung 20251225 END -->
+    <!-- Sonvh~MergeRunApply~20260629 ~ Dialog thong bao khong co quyen tao View -->
+    <dialog id="sqlViewPermissionDialog" style="padding: 40px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 400px;">
+        <div style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+        <div>Bạn chưa có quyền tạo View!</div>
+        <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+            <button class="btn" onclick="document.getElementById('sqlViewPermissionDialog').close()" style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+        </div>
+    </dialog>
+     <!-- Sonvh bổ sung 20260225 BEGIN -->
+    <!--Sonvh ~ 20260415 ~ Popup metadata cho CREATE VIEW-->
+    <dialog id="sqlViewMetaDialog" style="padding:20px;border:none;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.2);max-width:520px;width:520px;">
+      <div style="font-weight:bold;margin-bottom:10px;">Tạo View</div>
+
+      <div style="margin-bottom:10px;">
+        <label style="display:block;margin-bottom:6px;">Tên view (kỹ thuật)</label>
+        <input id="inpViewName" type="text" style="width:100%;padding:8px;" placeholder="VD: VW_SALES_01" />
+        <div style="font-size:12px;color:#666;margin-top:4px;">(Neu ban go CREATE VIEW thi he thong tu lay ten ky thuat tu cau lenh.)</div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label style="display:block;margin-bottom:6px;">Tên view (tiếng Việt)</label>
+        <input id="inpViewNameVi" type="text" style="width:100%;padding:8px;" placeholder="VD: Báo cáo doanh thu theo ngày" />
+      </div>
+
+      <div class="dialog-footer" style="text-align:right;margin-top:20px;">
+        <button class="btn" onclick="document.getElementById('sqlViewMetaDialog').close()"
+          style="padding:6px 12px;border:none;border-radius:4px;background:#6c757d;color:#fff;cursor:pointer;">Hủy</button>
+        <button class="btn" id="btnConfirmApplyView"
+          style="padding:6px 12px;border:none;border-radius:4px;background:#007bff;color:#fff;cursor:pointer;">Apply</button>
+      </div>
+    </dialog>
+
+    <!-- Popup confirm DROP VIEW -->
+    <dialog id="sqlDropViewConfirmDialog" style="padding:20px;border:none;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.2);max-width:420px;">
+      <div style="font-weight:bold;margin-bottom:10px;">Xác nhận Drop View</div>
+      <div id="dropViewMsg" style="margin-bottom:16px;"></div>
+      <div style="text-align:right;">
+        <button onclick="document.getElementById('sqlDropViewConfirmDialog').close()"
+          style="padding:6px 12px;border:none;border-radius:4px;background:#6c757d;color:#fff;cursor:pointer;">Hủy</button>
+        <button id="btnConfirmDropView"
+          style="padding:6px 12px;border:none;border-radius:4px;background:#dc3545;color:#fff;cursor:pointer;">Drop</button>
+      </div>
+    </dialog>
+    <!-- Sonvh bổ sung 20260225 END -->
+	
+    <dialog id="sqlPrivilegeDialog" style="padding: 20px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 400px;">
+        <div id="dialog-title" style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+        <div>Bạn chỉ được quyền SELECT!</div>
+        <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+            <button class="btn" onclick="document.getElementById('sqlPrivilegeDialog').close()" style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+        </div>
+    </dialog>
+	
+	<!-- lync~20250828~AddGenFileUploadParam~BEGIN  -->
+  <dialog id="desCheckDialog"
+    style="padding: 20px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 400px;">
+    <div id="dialog-title" style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+    <div>DESTINATION_VIEW không được để trống!</div>
+    <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+      <button class="btn" onclick="document.getElementById('desCheckDialog').close()"
+        style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+    </div>
+  </dialog>
+
+  <dialog id="ppcodeCheckDialog"
+    style="padding: 20px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 400px;">
+    <div id="dialog-title" style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+    <div>PURPOSE_CODE không được để trống!</div>
+    <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+      <button class="btn" onclick="document.getElementById('ppcodeCheckDialog').close()"
+        style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+    </div>
+  </dialog>
+
+  <dialog id="keyworkCheckDialog"
+    style="padding: 20px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 400px;">
+    <div id="dialog-title" style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+    <div>Câu lệnh chứa từ khóa không hợp lệ !!!</div>
+    <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+      <button class="btn" onclick="document.getElementById('keyworkCheckDialog').close()"
+        style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+    </div>
+  </dialog>
+
+  <!-- lync~20250828~AddGenFileUploadParam~END  -->
+
+  <!--Sonvh ~ 20260809 ~ Popup nhap Purpose Code/Destination View~BEGIN-->
+  <dialog id="paramFileInputDialog"
+    style="padding:20px;border:none;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.2);max-width:420px;width:420px;">
+    <div style="font-weight:bold;margin-bottom:10px;">Sinh tham số tính toán từ SQL</div>
+    <div style="margin-bottom:10px;">
+      <label style="display:block;margin-bottom:6px;">PURPOSE_CODE</label>
+      <!--Sonvh ~ 20260810 ~ Uppercase mac dinh-->
+      <input id="paramFile_purpose_code" type="text" data-field="purpose_code"
+        style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;text-transform:uppercase;"
+        oninput="this.value = this.value.toUpperCase();" placeholder="Nhập PURPOSE_CODE" />
+    </div>
+    <div style="margin-bottom:10px;">
+      <label style="display:block;margin-bottom:6px;">DESTINATION_VIEW</label>
+      <input id="paramFile_destination_view" type="text" data-field="destination_view"
+        style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px;text-transform:uppercase;"
+        oninput="this.value = this.value.toUpperCase();" placeholder="Nhập DESTINATION_VIEW" />
+    </div>
+    <!--Sonvh ~ 20260810 ~ Loading check ton tai-->
+    <div id="paramFileGenLoading" style="display:none;color:#0060aa;font-weight:600;margin-top:4px;">⏳ Đang kiểm tra dữ liệu...</div>
+    <div class="dialog-footer" style="text-align:right;margin-top:20px;">
+      <button class="btn" id="btnCancelGenParamFile" onclick="document.getElementById('paramFileInputDialog').close()"
+        style="padding:6px 12px;border:none;border-radius:4px;background:#6c757d;color:#fff;cursor:pointer;">Hủy</button>
+      <button class="btn" id="btnGenParamFile" onclick="fnGenParamFile()"
+        style="padding:6px 12px;border:none;border-radius:4px;background:#007bff;color:#fff;cursor:pointer;">Tạo tham số</button>
+    </div>
+  </dialog>
+
+  <!--Sonvh ~ 20260810 ~ Popup xac nhan ghi de~BEGIN-->
+  <dialog id="paramFileExistDialog"
+    style="padding:20px;border:none;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.2);max-width:420px;width:420px;">
+    <div style="font-weight:bold;margin-bottom:10px;color:#c0392b;">Cảnh báo</div>
+    <div>Purpose Code này đã tồn tại (<b><span id="paramFileExistCount">0</span></b> dòng) trong Quy tắc tính toán.
+      Bạn có muốn ghi đè (xóa dữ liệu cũ, thêm dữ liệu mới) không?</div>
+    <div class="dialog-footer" style="text-align:right;margin-top:20px;">
+      <button class="btn" onclick="fnCancelParamFileOverwrite()"
+        style="padding:6px 12px;border:none;border-radius:4px;background:#6c757d;color:#fff;cursor:pointer;">Hủy</button>
+      <button class="btn" onclick="fnConfirmParamFileOverwrite()"
+        style="padding:6px 12px;border:none;border-radius:4px;background:#dc3545;color:#fff;cursor:pointer;">Ghi đè</button>
+    </div>
+  </dialog>
+  <!--Sonvh ~ 20260810 ~ END-->
+
+  <!--Sonvh ~ 20260809 ~ Popup xem truoc tham so-->
+  <dialog id="paramFilePreviewDialog"
+    style="padding:20px;border:none;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.2);max-width:95%;width:1200px;">
+    <div style="font-weight:bold;margin-bottom:10px;">Xem trước tham số tính toán (Quy tắc tính toán)</div>
+    <div id="paramFilePreviewError" style="color:#c0392b;font-weight:600;margin-bottom:10px;display:none;"></div>
+    <div id="paramFilePreviewTable" style="height:400px;margin-bottom:10px;"></div>
+    <div class="dialog-footer" style="text-align:right;margin-top:10px;">
+      <button class="btn" id="btnCancelImportParamFile" onclick="fnCancelParamFilePreview()"
+        style="padding:6px 12px;border:none;border-radius:4px;background:#6c757d;color:#fff;cursor:pointer;">Hủy</button>
+      <button class="btn" id="btnConfirmImportParamFile" onclick="fnConfirmImportParamFile()"
+        style="padding:6px 12px;border:none;border-radius:4px;background:#28a745;color:#fff;cursor:pointer;">Import vào Quy tắc tính toán</button>
+    </div>
+  </dialog>
+  <!--Sonvh ~ 20260809 ~ END-->
+
+	<!-- lync~20251016~ShowErrorLineage~BEGIN  -->
+  <dialog id="errorLineageMessage"
+    style="padding: 20px;border: none;border-radius: 8px;box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);max-width: 1600px;">
+    <div id="dialog-title" style="font-weight: bold;margin-bottom: 10px;">Thông báo</div>
+    <div id="dialog-lineage-message">Message</div>
+    <div class="dialog-footer" style="text-align: right;margin-top: 20px;">
+      <button class="btn" onclick="document.getElementById('errorLineageMessage').close()"
+        style="padding: 6px 12px;border: none;border-radius: 4px;background-color: #007bff;color: white;cursor: pointer;">OK</button>
+    </div>
+  </dialog>
+  <!-- lync~20251016~ShowErrorLineage~END  -->
+	
+	<!-- LyNC~DataLineage~20251001~BEGIN -->
+    <div class="modal" id="erdDialog" tabindex="-1" role="dialog" aria-hidden="true">
+      <div class="modal-dialog modal-xl " role="document" style="max-width:95%;">
+        <div class="modal-content">
+          <div class="modal-header erdDlg-header">
+            <h5 class="modal-title erdDlg-title">Data Lineage</h5>
+            <div class="erdDlg-spacer"></div>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+              <span>&times;</span>
+            </button>
+          </div>
+
+          <div class="modal-body erdDlg-frame-wrap" style="padding:0;">
+            <div id="erdLoading" class="erdDlg-loading" hidden>
+              <div class="erdDlg-spinner" aria-label="Loading"></div>
+            </div>
+            <!-- QUAN TRỌNG: iframe để nhúng erd_template.html -->
+            <iframe id="erdFrame" src="about:blank"
+                    style="width:100%;height:80vh;border:0;"></iframe>
+          </div>
+
+          <div class="modal-footer">
+            <button class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- LyNC~DataLineage~20251001~END -->
+     <!--NguyenLT~GuideButton~BEGIN-->
+     <div id="divGuideButton" style="position: fixed; bottom: 80px; right: 20px; z-index: 1000; display: block;">
+    <button type="button" id="btnDownloadGuide" onclick="fnDownloadGuide()" title="Tải tài liệu hướng dẫn" class="myButton btn-group-custom" 
+        style="border-radius: 50%; width: 60px; height: 60px; padding: 0; box-shadow: 0 4px 15px rgba(0,96,170,0.4); display: flex; align-items: center; justify-content: center; font-size: 24px;">
+        <i class="fas fa-question-circle"></i>
+    </button>
+    <!--NguyenLT~GuideButton~END-->
+  </div>
+  </body>
+
+  <!-- LyNC~DataLineage~20251001~BEGIN -->
+  <style>
+    dialog#erdDialog {
+      width: 92vw;
+      height: 88vh;
+      max-width: 1600px;
+      max-height: 96vh;
+      border: none;
+      padding: 0;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+      overflow: hidden;
+    }
+
+    dialog#erdDialog::backdrop {
+      background: rgba(0, 0, 0, .35);
+      backdrop-filter: blur(1px);
+    }
+
+    .erdDlg-header {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #ffffff;
+    }
+
+    .erdDlg-title {
+      font-weight: 600;
+    }
+
+    .erdDlg-spacer {
+      flex: 1;
+    }
+
+    .erdDlg-btn {
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .erdDlg-frame-wrap {
+      position: relative;
+      width: 100%;
+      height: calc(100% - 44px);
+      background: #f7fbff;
+    }
+
+    #erdFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    /* Table Relation Demo CSS */
+    .app-container-erd {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    #table-list-erd {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 5px;
+    }
+
+    #clear-erd-canvas:hover {
+      background-color: #c82333 !important;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3) !important;
+    }
+
+    .sidebar-erd {
+      width: 280px;
+      background: #fff;
+      border-right: 1px solid #dcdcdc;
+      padding: 20px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+    }
+
+    .sidebar-title-erd {
+      margin-top: 0;
+      color: #2b6cb0;
+      font-size: 16px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #e3edfd;
+      padding-bottom: 10px;
+    }
+
+    .sidebar-table-item {
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #e3edfd;
+      border: 1px solid #b6d4fe;
+      border-radius: 6px;
+      cursor: grab;
+      font-size: 12px;
+      font-weight: 500;
+      color: #0b5fa5;
+      transition: all 0.2s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-table-item:hover {
+      background: #d0e2ff;
+      transform: translateY(-1px);
+    }
+
+    .sidebar-table-item:active {
+      cursor: grabbing;
+    }
+
+    .sidebar-resizer {
+        width: 6px;
+        background-color: #f8f9fa;
+        border-right: 1px solid #dcdcdc;
+        cursor: col-resize;
+        z-index: 101;
+        transition: background-color 0.2s;
+    }
+
+    .sidebar-resizer:hover, .sidebar-resizer:active {
+        background-color: #0b5fa5;
+    }
+
+    .canvas-container-erd {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background: #f0f2f5;
+    }
+
+    .canvas-erd {
+      position: absolute;
+      width: 4000px;
+      height: 3000px;
+    }
+
+    .table-node {
+      position: absolute;
+      min-width: 250px;
+      background: #fff;
+      border: 1px solid #dcdcdc;
+      border-radius: 6px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .table-header {
+      background-color: #2b6cb0;
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .table-header .close-btn {
+      cursor: pointer;
+      font-weight: normal;
+      font-size: 16px;
+      opacity: 0.8;
+    }
+
+    .table-header .close-btn:hover {
+      opacity: 1;
+    }
+
+    .field-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .field-item {
+      padding: 6px 12px;
+      font-size: 10px;
+      color: #333;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid #f0f0f0;
+      transition: background-color 0.2s;
+      position: relative;
+    }
+
+    .field-item:last-child {
+      border-bottom: none;
+    }
+
+    .field-item:hover {
+      background-color: #f5f5f5;
+    }
+
+    .field-item.active {
+      background-color: #e3edfd;
+      font-weight: bold;
+      color: #0b5fa5;
+    }
+
+    .field-icon {
+      color: #d4af37;
+      margin-right: 8px;
+      width: 16px;
+      text-align: center;
+    }
+
+    .accordion-toggle {
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #666;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #dcdcdc;
+      background-color: #fafafa;
+    }
+
+    .accordion-toggle:hover {
+      background-color: #f0f0f0;
+    }
+
+    .accordion-content {
+      display: none;
+      border-top: 1px solid #f0f0f0;
+    }
+
+    .accordion-content.expanded {
+      display: block;
+    }
+
+    .other-field-item {
+      padding: 6px 12px 6px 36px;
+      font-size: 13px;
+      color: #555;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .other-field-item:last-child {
+      border-bottom: none;
+    }
+
+  </style>
+  <!-- LyNC~DataLineage~20251001~END -->
+
+  <script src="./js/main/treenode.js"></script>
+  <script src="./js/jspdf.umd.min.js"></script>
+  <script src="./js/jspdf.plugin.autotable.js"></script>
+  <script src="./js/jquery-3.6.0.min.js"></script>
+  <script src="./js/jquery-ui.js"></script>
+  <script src="./js/socket.io.js"></script>
+  <script src="./js/bstreeview.min.js"></script>
+
+  <script src="./js/main/data001.js"></script>
+  <script src="./js/tabulator.js"></script>
+  <script src="./js/main/main001.js"></script>
+  <script src="./js/xlsx.full.min.js"></script>
+  <script src="./js/main/common.js"></script>
+  <script src="./js/bootstrap-select.min.js"></script>
+
+  <script src="./js/popper.min.js"></script>
+  <script src="./js/jquery-3.5.1.slim.min.js"></script>
+  <script src="./js/bootstrap.min.js"></script>
+
+  <script src="./js/moment.js"></script>
+  <script src="./js/popper.min.js"></script>
+  <script src="./js/fontawesome.js"></script>
+  <script src="./js/solid.js"></script>
+  <script src="./js/jquery.mCustomScrollbar.concat.min.js"></script>
+  <script src="./js/main.min.js"></script>
+  <!--Sonvh ~ 20260809 ~ Bo comment: can nap cho Tham So hoat dong-->
+  <script src="./js/main/mainchat.js"></script>
+  <script src="./js/main/RealizeStandard001.js"></script>
+  <script src="./js/main/parse_sql.js"></script>
+
+  <script src="./js/select2.min.js"></script>
+  <script src="./js/scrollreveal.min.js"></script>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giám sát nạp dữ liệu — DataGov</title>
+  <script>try{if(localStorage.getItem("dg_theme")==="dark")document.documentElement.classList.add("dark");}catch(e){}</script>
+  <link rel="stylesheet" href="/css/studio_monitor.css?v=20261126b" />
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-back" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+</svg>
+
+<header class="topbar">
+  <a class="btn btn-ghost" id="lnkStudio" href="/html/sql_studio.html" title="Quay lại Biến đổi dữ liệu"><svg class="ic"><use href="#i-back"/></svg> Biến đổi dữ liệu</a>
+  <div class="title">
+    <svg class="ic ic-lg"><use href="#i-activity"/></svg>
+    <div>
+      <h1>Giám sát & lịch chạy</h1>
+      <div class="sub">Theo dõi luồng nạp hằng ngày, lượt chạy model, lỗi và mọi lịch chạy</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" id="segRange" role="tablist" aria-label="Khoảng thời gian">
+    <button data-h="1">1 giờ</button>
+    <button data-h="6">6 giờ</button>
+    <button data-h="24" class="active">24 giờ</button>
+    <button data-h="168">7 ngày</button>
+  </div>
+  <label class="switch" title="Tự cập nhật mỗi 15 giây">
+    <input type="checkbox" id="chkAuto" checked /><span class="track"><span class="thumb"></span></span> Tự cập nhật
+  </label>
+  <span class="updated" id="lblUpdated">—</span>
+  <button class="btn" id="btnRefresh" title="Cập nhật ngay"><svg class="ic"><use href="#i-refresh"/></svg></button>
+  <span class="user-chip" id="userChip">…</span>
+</header>
+
+<main class="page">
+  <nav class="mtabs" id="mtabs" role="tablist">
+    <button data-t="overview" class="active">Tổng quan</button>
+    <button data-t="pipelines">Luồng hằng ngày &amp; Nguồn <span class="count" id="syncSrcCount"></span></button>
+    <button data-t="runs">Lượt chạy</button>
+    <button data-t="schedules">Lịch chạy <span class="count" id="schedAllCount"></span></button>
+    <button data-t="health">Sức khỏe model</button>
+  </nav>
+  <div class="range-hint hidden" id="rangeHint"></div>
+  <section class="kpis" id="kpis" aria-label="Chỉ số tổng quan" data-tab="overview"></section>
+  <section class="grid">
+    <!-- Daily Pipelines & Source Sync (v5) -->
+    <article class="card span-12 hidden" data-tab="pipelines">
+      <header class="card-hd">
+        <h2>Luồng biến đổi hằng ngày</h2>
+        <span class="hint">Đồng bộ nguồn → Chốt biến @@ → Chạy DAG model → Đẩy báo cáo (Atomic SWAP) → Lưu lịch sử (HIST)</span>
+        <div class="spacer"></div>
+        <span id="pipeActionMsg" class="muted" style="font-size:12px"></span>
+      </header>
+      <div class="card-bd"><div class="pipe-grid" id="pipeCards"><div class="empty">Đang tải…</div></div></div>
+    </article>
+    <article class="card span-12 hidden" data-tab="pipelines">
+      <header class="card-hd">
+        <h2>Nhật ký các pha chạy gần đây</h2>
+        <span class="hint">Theo dõi từng bước: Đồng bộ nguồn · Chốt biến · Biến đổi · Đẩy báo cáo · Lưu lịch sử</span>
+      </header>
+      <div class="card-bd table-wrap" id="pipeRunsTable"><div class="empty">Đang tải…</div></div>
+    </article>
+    <article class="card span-12 hidden" data-tab="pipelines">
+      <header class="card-hd">
+        <h2>Đồng bộ bảng nguồn (SingleStore / Iceberg → StarRocks)</h2>
+        <span class="count" id="syncBadge">—</span>
+        <div class="seg seg-sm" id="segSyncMode">
+          <button data-m="" class="active">Tất cả</button>
+          <button data-m="FULL">Toàn bảng</button>
+          <button data-m="PARTITION">Theo kỳ</button>
+        </div>
+        <div class="seg seg-sm" id="segSyncSt">
+          <button data-s="" class="active">Mọi TT</button>
+          <button data-s="SAMPLE">Dữ liệu mẫu</button>
+          <button data-s="OK">Nạp mới</button>
+          <button data-s="UNCHANGED">Đã khớp</button>
+          <button data-s="DEFERRED">Hoãn</button>
+          <button data-s="PARTIAL">Một phần</button>
+          <button data-s="ERROR">Lỗi</button>
+          <button data-s="PENDING">Chờ chạy</button>
+        </div>
+        <label class="search"><svg class="ic"><use href="#i-search"/></svg><input id="inpSyncSearch" placeholder="Tìm bảng nguồn…" /></label>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSyncAllSources" title="Đồng bộ tất cả bảng nguồn đang bật">Đồng bộ nguồn</button>
+      </header>
+      <div class="card-bd table-wrap" id="syncTable"><div class="empty">Đang tải…</div></div>
+    </article>
+    <article class="card span-12 hidden" data-tab="pipelines">
+      <header class="card-hd">
+        <h2>Đối chiếu với SingleStore (chạy song song)</h2>
+        <span class="count" id="parityBadge">—</span>
+        <span class="hint">so số dòng và tổng các cột số của từng model với bảng TBENGEN mà SingleStore tạo ra cùng ngày</span>
+        <button type="button" class="btn btn-sm" id="btnParityRun" title="Đối chiếu các model đã chạy trên StarRocks với SingleStore hôm nay">Đối chiếu ngay</button>
+      </header>
+      <div class="card-bd table-wrap" id="parityTable"><div class="empty">Đang tải…</div></div>
+    </article>
+    <article class="card span-12 hidden" data-tab="schedules">
+      <header class="card-hd"><h2>Mọi lịch chạy</h2><span class="hint">model biến đổi dữ liệu, thu thập metadata, kiểm tra chất lượng — sắp theo lần chạy tới</span></header>
+      <div class="card-bd table-wrap" id="allSchedules"><div class="empty">Đang tải…</div></div>
+    </article>
+    <article class="card span-4" data-tab="overview">
+      <header class="card-hd"><h2>Đang chạy</h2><span class="count" id="runningCount">0</span></header>
+      <div class="card-bd" id="runningList"></div>
+    </article>
+    <article class="card span-8" data-tab="overview">
+      <header class="card-hd">
+        <h2>Lượt chạy theo thời gian</h2>
+        <div class="legend"><span><i class="sw sw-ok"></i>Thành công</span><span><i class="sw sw-fail"></i>Lỗi</span></div>
+      </header>
+      <div class="card-bd chart" id="chartThroughput"></div>
+    </article>
+
+    <article class="card span-12" data-tab="runs">
+      <header class="card-hd">
+        <h2>Dòng thời gian</h2>
+        <div class="seg seg-sm" id="segGantt">
+          <button data-m="longest" class="active">Lâu nhất</button>
+          <button data-m="recent">Gần nhất</button>
+          <button data-m="fail">Lỗi</button>
+        </div>
+        <div class="legend"><span><i class="sw sw-ok"></i>Thành công</span><span><i class="sw sw-fail"></i>Lỗi</span></div>
+      </header>
+      <div class="card-bd chart" id="chartGantt"></div>
+    </article>
+
+    <article class="card span-6" data-tab="overview">
+      <header class="card-hd"><h2>Chạy chậm nhất</h2><span class="hint">thời gian trung bình mỗi lượt</span></header>
+      <div class="card-bd chart" id="chartSlowest"></div>
+    </article>
+    <article class="card span-6" data-tab="overview">
+      <header class="card-hd"><h2>Lỗi theo nhóm nguyên nhân</h2><span class="count count-err" id="errCount">0</span></header>
+      <div class="card-bd" id="errorGroups"></div>
+    </article>
+
+    <article class="card span-12" data-tab="runs">
+      <header class="card-hd">
+        <h2>Lịch sử lượt chạy</h2>
+        <div class="seg seg-sm" id="segStatus">
+          <button data-s="" class="active">Tất cả</button>
+          <button data-s="SUCCESS">Thành công</button>
+          <button data-s="FAIL">Lỗi</button>
+        </div>
+        <label class="search"><svg class="ic"><use href="#i-search"/></svg><input id="inpSearch" placeholder="Tìm model…" /></label>
+      </header>
+      <div class="card-bd table-wrap" id="runsTable"></div>
+    </article>
+    <article class="card span-12" data-tab="health">
+      <header class="card-hd"><h2>Sức khỏe model</h2><span class="hint">Trạng thái sẵn sàng của các model</span></header>
+      <div class="card-bd" id="health"></div>
+      <header class="card-hd card-hd-sub"><h2>Lịch chạy đã đặt</h2><span class="count" id="schedCount">0</span></header>
+      <div class="card-bd" id="schedules"></div>
+    </article>
+  </section>
+</main>
+
+<!-- Model detail drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <header class="drawer-hd">
+    <div>
+      <div class="eyebrow">Chi tiết model</div>
+      <h3 class="mono" id="drwTitle">—</h3>
+    </div>
+    <button class="btn btn-ghost" id="btnDrwClose" title="Đóng (Esc)"><svg class="ic"><use href="#i-close"/></svg></button>
+  </header>
+  <div class="drawer-bd" id="drwBody"></div>
+</aside>
+
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+
+<div class="auth-overlay hidden" id="authOverlay">
+  <div class="auth-card">
+    <h3>Cần đăng nhập DataGov</h3>
+    <p id="authMsg">Phiên làm việc không hợp lệ hoặc đã hết hạn.</p>
+    <p class="muted">Mở lại từ nút <strong>Giám sát</strong> trong Biến đổi dữ liệu, hoặc mục <strong>Giám sát nạp dữ liệu</strong> trên thanh điều hướng DataGov.</p>
+  </div>
+</div>
+
+<script src="/js/studio/studio_monitor.js?v=20261127s"></script>
+</body>
+</html>

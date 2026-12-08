@@ -1,0 +1,3 @@
+-- Rollback of 02_column_pii.sql
+DROP TABLE DG_COLUMN_PII_LOG PURGE;
+DROP TABLE DG_COLUMN_PII PURGE;

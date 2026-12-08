@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL Workspace — DataGov</title>
+  <script>try{if(localStorage.getItem("dg_theme")==="dark")document.documentElement.classList.add("dark");}catch(e){}</script>
+  <link rel="icon" type="image/svg+xml" href="/img/VNPT_Logo.svg" />
+  <link rel="stylesheet" data-name="vs/editor/editor.main" href="/vendor/monaco/vs/editor/editor.main.css" />
+  <link rel="stylesheet" href="/css/sql_workspace.css?v=20261127ui2" />
+</head>
+<body>
+<div class="ws-app" id="app">
+  <!-- left: my queries + lake tables -->
+  <aside class="side" id="side">
+    <section class="sb" id="secSaved">
+      <button class="sb-h" id="savedToggle" type="button">
+        <span class="chev">▾</span><span class="sb-t">Câu truy vấn của tôi</span><span class="sb-c" id="savedCount"></span>
+        <span class="sb-act" id="btnNewTab" title="Tab truy vấn mới (Alt+N)">＋</span>
+      </button>
+      <div class="sb-body" id="savedBody">
+        <input class="side-q" id="savedQ" placeholder="Tìm câu đã lưu…" autocomplete="off" />
+        <div class="side-list" id="savedList"><div class="muted pad">Đang tải…</div></div>
+      </div>
+    </section>
+    <section class="sb grow" id="secTables">
+      <div class="sb-h static">
+        <span class="db-ic">⛁</span><span class="sb-t">Kho dữ liệu</span><span class="sb-c" id="dbName"></span>
+        <span class="sb-act" id="btnReloadTables" title="Tải lại danh sách bảng">⟳</span>
+      </div>
+      <div class="sb-search"><input class="side-q" id="tableQ" placeholder="Lọc bảng hoặc cột…" autocomplete="off" /></div>
+      <div class="side-list tree" id="tableList"></div>
+      <div class="side-foot muted">Bấm tên để chèn vào câu SQL · ▶ xem nhanh 100 dòng · <span class="lock">🔒</span> cột được che</div>
+    </section>
+  </aside>
+  <div class="split" id="splitV" title="Kéo để đổi độ rộng"></div>
+
+  <!-- right: tabs, toolbar, editor, results -->
+  <main class="main">
+    <div class="tabs" id="tabs"></div>
+    <div class="bar">
+      <button class="btn pri" id="btnRun" title="Chạy câu SQL (Ctrl+Enter). Nếu đang bôi đen, chỉ chạy phần bôi đen."><span class="ic">▶</span> Chạy</button>
+      <div class="seg" id="dialectSeg" title="Cú pháp của câu SQL">
+        <button data-d="starrocks" class="on">StarRocks</button>
+        <button data-d="oracle">Oracle</button>
+      </div>
+      <label class="lim">Tối đa
+        <select id="limitSel"><option>100</option><option selected>200</option><option>500</option><option>1000</option></select> dòng
+      </label>
+      <span class="sep"></span>
+      <button class="btn" id="btnFormat" title="Căn lề câu SQL (Shift+Alt+F)">Định dạng</button>
+      <button class="btn" id="btnSave" title="Lưu câu truy vấn (Ctrl+S)">Lưu</button>
+      <button class="btn" id="btnExport" title="Xuất toàn bộ kết quả ra CSV (tối đa 50.000 dòng, hỗ trợ StarRocks &amp; Oracle, đã che DLCN)">Xuất CSV</button>
+      <button class="btn" id="btnExportXlsx" title="Xuất kết quả đang hiển thị ra file Excel (.xlsx) chuẩn tiếng Việt">Xuất Excel</button>
+      <span class="grow"></span>
+      <button class="btn ghost" id="btnToModel" title="Mở câu SQL này ở màn hình Biến đổi dữ liệu để thành một model nạp theo lịch">Chuyển thành model →</button>
+      <button class="btn ghost" id="btnHelp" title="Hướng dẫn & phím tắt">?</button>
+    </div>
+    <div class="editor" id="editor"></div>
+    <div class="split h" id="splitH" title="Kéo để đổi chiều cao"></div>
+    <section class="res" id="res">
+      <div class="res-tabs">
+        <button class="rt on" data-t="result">Kết quả <span class="cnt" id="resCount"></span></button>
+        <button class="rt" data-t="history">Lịch sử chạy</button>
+        <span class="grow"></span>
+        <input class="res-filter" id="resFilter" placeholder="Lọc trong kết quả…" autocomplete="off" />
+        <span class="res-info" id="resInfo"></span>
+      </div>
+      <div class="res-body" id="resBody">
+        <div class="empty">
+          <div class="empty-ic">⌨</div>
+          <h3>Chưa có kết quả</h3>
+          <p>Viết câu <b>SELECT</b> rồi nhấn <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. SQL Workspace chỉ đọc dữ liệu; cột dữ liệu cá nhân được che theo chính sách của bạn.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal hidden" id="saveModal">
+  <div class="box">
+    <h3>Lưu câu truy vấn</h3>
+    <label>Tên<input id="saveName" maxlength="200" placeholder="VD: Thuê bao phát triển mới theo tỉnh" /></label>
+    <label>Ghi chú<input id="saveNote" maxlength="1000" placeholder="Không bắt buộc" /></label>
+    <label class="chk"><input type="checkbox" id="saveShared" /> Chia sẻ cho mọi người dùng DataGov (chỉ đọc)</label>
+    <div class="acts"><button class="btn" data-close>Hủy</button><button class="btn pri" id="saveOk">Lưu</button></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="helpModal">
+  <div class="box wide">
+    <h3>SQL Workspace — hướng dẫn nhanh</h3>
+    <ul class="help">
+      <li><b>Mục đích:</b> xem nhanh, phân tích, đối chiếu dữ liệu trên kho. Chỉ chạy câu đọc (SELECT / WITH), không ghi được gì.</li>
+      <li><b>Cú pháp:</b> <i>StarRocks</i> chạy đúng câu bạn viết (kiểu MySQL). <i>Oracle</i> được tự chuyển sang StarRocks như màn Biến đổi dữ liệu.</li>
+      <li><b>Biến dùng chung:</b> gõ <code>@@TEN_BIEN@@</code>, hệ thống thay bằng giá trị trong mục Tham số dùng chung.</li>
+      <li><b>Dữ liệu cá nhân:</b> cột số điện thoại, giấy tờ, họ tên, địa chỉ… được che theo chính sách (biểu tượng 🔒). Che theo nguồn gốc cột, kể cả khi đổi tên cột.</li>
+      <li><b>Giới hạn:</b> tối đa 1.000 dòng trên màn hình, 50.000 dòng khi xuất CSV; mỗi câu chạy tối đa 60 giây.</li>
+      <li><b>Muốn chạy hằng ngày?</b> Bấm <i>Chuyển thành model</i> để mở câu SQL ở màn Biến đổi dữ liệu, lưu thành model và đặt lịch.</li>
+    </ul>
+    <table class="keys">
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Chạy (phần bôi đen nếu có)</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Lưu câu truy vấn</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd></td><td>Định dạng câu SQL</td></tr>
+      <tr><td><kbd>Alt</kbd>+<kbd>N</kbd></td><td>Tab mới</td></tr>
+    </table>
+    <div class="acts"><button class="btn pri" data-close>Đã hiểu</button></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="auth hidden" id="authOverlay"><div class="box"><h3>Cần đăng nhập DataGov</h3><p id="authMsg">Phiên làm việc đã hết hạn.</p><p class="muted">Hãy tải lại trang chính DataGov.</p></div></div>
+
+<script src="/js/xlsx.full.min.js"></script>
+<script src="/js/sql-formatter.min.js"></script>
+<script src="/vendor/monaco/vs/loader.js"></script>
+<script src="/js/studio/sql_workspace.js?v=20261126a"></script>
+</body>
+</html>

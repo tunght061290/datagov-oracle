@@ -1,0 +1,42 @@
+; Copy to ora2sr.ini (git-ignored) or point ORA2SR_CONFIG at another path.
+; Every key can be overridden by an environment variable: ORA2SR_<SECTION>_<KEY>, e.g. ORA2SR_STARROCKS_PASSWORD.
+
+[oracle]
+; user/password@host:port/service
+dsn = USER/PASSWORD@10.165.11.204:1521/DATAGOV
+
+[starrocks]
+host = 10.165.13.128
+port = 9030
+; Use a least-privilege account: SELECT on the lake DB + CREATE/ALTER/DROP only in the sandbox DB.
+user = ora2sr_compiler
+password = CHANGE_ME
+db = vnptraw_daily
+
+[singlestore]
+host = 10.144.101.139
+port = 3306
+user = CHANGE_ME
+password = CHANGE_ME
+db = vnptraw_daily
+
+[safety]
+; Commands that write data (sync-sample-from-ss, run-dag-load-test --mode materialize) refuse to target this DB.
+production_sr_db = vnptraw_daily
+sandbox_sr_db = vnptraw_daily_sandbox
+
+[catalog]
+cache_dir = c:\app_datagov\service\Ora2SrCompiler\.cache
+max_age_sec = 3600
+
+[studio]
+; DBs (besides [starrocks] db) that SQL Studio may compile / preview / load against
+sandbox_dbs = sr_load_sandbox
+; internal_key_file = c:pp_datagov\service\Ora2SrCompiler\.studio_internal_key
+; audit_log = c:pp_datagov\service\Ora2SrCompiler\logs\studio_audit.jsonl
+
+[studio_roles]
+; Each line REPLACES the default role list of that tier (see studio_auth.py / PHAN_QUYEN_SQL_STUDIO_20261119.md)
+; de = VNPT_DE, VNPT_EXTRACTOR, VNPT_IT_JOB, VNPT_PARAM_ADMIN
+; da = VNPT_DA, VNPT_PARAM, VNPT_USE_EDITOR
+; default_tier = VIEWER

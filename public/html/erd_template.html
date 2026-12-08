@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ERD – Viewer</title>
+<style>
+  :root{ --bg:#f5f7fb; --panel:#eef5fc; --card:#ffffff; --accent:#0b5fae; --accent-dark:#094f91; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; --chip:#eef5fc; --hl:#0f766e; }
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+  header{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(15,23,42,.05)}
+  .btn{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:600}
+  .btn.alt{background:var(--card);color:var(--text);border:1px solid #cbd5e1} .btn:hover{filter:brightness(.95)}
+  #canvas{position:relative;overflow:auto;background-color:var(--bg);background-image:radial-gradient(rgba(100,116,139,.24) 1px,transparent 1px);background-size:18px 18px;height:calc(100vh - 52px)}
+  #stage{position:relative;min-height:900px;min-width:1400px;padding:20px;transform-origin:0 0}
+
+  .node{position:absolute;min-width:260px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(15,23,42,.08)}
+  .node-header{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);
+    background:var(--accent); color:#fff;
+    border-radius:12px 12px 0 0;font-weight:600}
+  .node-body{padding:4px 0;max-height:320px;overflow-y:auto}
+  .col{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid #eef3fb;transition:background .15s, box-shadow .15s}
+  .col:last-child{border-bottom:none}
+  .col:hover{background:var(--chip)}
+  .port{width:9px;height:9px;border-radius:50%;background:#8fb8e8;border:1px solid #6aa0de}
+  .port.source{background:#7dd3a7;border-color:#3fb784}
+  .port.target{background:#7bb3ff;border-color:#4d95f0}
+  .port.right{margin-left:auto}
+  .col-name{flex:1;font-size:12px}
+  .jtk-connector.hl path { stroke: var(--hl) !important; stroke-width: 4 !important; }
+  .jtk-endpoint.hl circle, .jtk-endpoint.hl path { fill: var(--hl) !important; }
+  /* thienlv~add grab gesture~20250816~start*/
+  .grabbing { cursor: grabbing !important; }
+  .col-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }  /* nếu muốn gọn */
+  .grabbing, .grabbing * { user-select: none !important; }                      /* tránh bôi đen khi pan */
+  /* thienlv~add grab gesture~20250816~end*/
+  #tt{position:fixed;display:none;z-index:9999;background:var(--accent);color:#fff;padding:4px 6px;border-radius:3px;font-size:12px;pointer-events:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <strong>ERD Viewer</strong>
+  <div style="flex:1"></div>
+  <button id="btnLayout" class="btn alt">Auto Layout</button>
+  <button id="btnZoomIn" class="btn">Zoom In</button>
+  <button id="btnZoomOut" class="btn">Zoom Out</button>
+  <button id="btnZoomReset" class="btn alt">Reset Zoom</button>
+</header>
+<div id="canvas"><div id="stage"></div></div>
+<div id="tt"></div>
+
+<script src="/js/jsplumb.min.js"></script>
+<script>
+(function(){
+  // ====== Helpers cho key/payload ======
+  function getKeyFromHash(){
+    try { return decodeURIComponent(location.hash.slice(1) || ''); }
+    catch { return ''; }
+  }
+
+  function navIsReload(){
+    try {
+      const n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+      if (n && n.type) return n.type === 'reload';
+      // fallback API cũ
+      if (performance.navigation) return performance.navigation.type === 1;
+    } catch {}
+    return false;
+  }
+
+  // Cache theo KEY để không nhầm ERD1/ERD2
+  function cachePayload(key, raw){
+    try {
+      if (key && raw){
+        sessionStorage.setItem('ERD_PAYLOAD_' + key, raw);
+        // cũng ghi "current" để tiện debug và cleanup
+        sessionStorage.setItem('ERD_CURRENT_KEY', key);
+        sessionStorage.setItem('ERD_CURRENT_PAYLOAD', raw);
+      }
+    } catch {}
+  }
+
+  // Đọc meta theo key:
+  // - ƯU TIÊN localStorage (nguồn chuẩn từ trang chính)
+  // - CHỈ fallback sessionStorage khi là reload (F5) và theo đúng key
+  function readPayloadByKey(key){
+    if (!key) return null;
+
+    // 1) localStorage (chuẩn)
+    let raw = localStorage.getItem(key);
+    if (raw){
+      cachePayload(key, raw);
+      try { return JSON.parse(raw); } catch { return null; }
+    }
+
+    // 2) F5 mới fallback sessionStorage theo key
+    if (navIsReload()){
+      let raw2 = sessionStorage.getItem('ERD_PAYLOAD_' + key);
+      if (!raw2){
+        // tương thích bản cũ (nếu CURRENT_* trùng key)
+        const curKey = sessionStorage.getItem('ERD_CURRENT_KEY');
+        if (curKey === key) raw2 = sessionStorage.getItem('ERD_CURRENT_PAYLOAD');
+      }
+      if (raw2){
+        cachePayload(key, raw2);
+        try { return JSON.parse(raw2); } catch { return null; }
+      }
+    }
+
+    return null;
+  }
+
+  // --- Reload guard: nếu user nhấn F5/Ctrl+R, đừng xoá key trong beforeunload ---
+  function markSkipCleanupTemporarily(){
+    try {
+      sessionStorage.setItem('ERD_SKIP_CLEANUP', '1');
+      setTimeout(()=> sessionStorage.removeItem('ERD_SKIP_CLEANUP'), 3000);
+    } catch {}
+  }
+  window.addEventListener('keydown', (e)=>{
+    const k = e.key && e.key.toLowerCase();
+    if (k === 'f5' || (e.ctrlKey && k === 'r')) markSkipCleanupTemporarily();
+  });
+
+  // Best‑effort: xoá key khi ĐÓNG popup (không phải reload)
+  window.addEventListener('beforeunload', () => {
+    try {
+      if (sessionStorage.getItem('ERD_SKIP_CLEANUP') === '1' || navIsReload()) return; // đang reload
+      const key = sessionStorage.getItem('ERD_CURRENT_KEY');
+      if (key) {
+        localStorage.removeItem(key);                      // dọn localStorage theo đúng key
+        sessionStorage.removeItem('ERD_PAYLOAD_' + key);   // dọn cache theo key
+      }
+      sessionStorage.removeItem('ERD_CURRENT_KEY');
+      sessionStorage.removeItem('ERD_CURRENT_PAYLOAD');
+    } catch {}
+  });
+
+  // =============================================================
+
+  const stage = document.getElementById('stage');
+  const tipEl  = document.getElementById('tt');
+  // thienlv~add tooltip copy~20250816~start 
+    // ===== Copy helpers & feedback =====
+  async function copyTextToClipboard(text) {
+    try {
+      await navigator.clipboard.writeText(String(text));
+      return true;
+    } catch {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = String(text);
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      return true;
+    }
+  }
+
+  function flashCopied(msg, x, y) {
+    // tái dụng tooltip #tt để báo "Copied"
+    showTip(`${msg}`, x, y);
+    setTimeout(hideTip, 850);
+  }
+
+  // click an toàn: không copy nếu kéo > 4 px
+  function bindSafeCopy(targetEl, getText) {
+    if (!targetEl) return;
+    let downX = 0, downY = 0, moved = false;
+    targetEl.addEventListener('pointerdown', (e) => {
+      downX = e.clientX; downY = e.clientY; moved = false;
+    });
+    targetEl.addEventListener('pointermove', (e) => {
+      if (Math.abs(e.clientX - downX) > 4 || Math.abs(e.clientY - downY) > 4) moved = true;
+    });
+    targetEl.addEventListener('pointerup', async (e) => {
+      if (moved) return;                 // đang kéo: bỏ qua
+      // chặn pan khi chỉ click
+      e.preventDefault();
+      const text = typeof getText === 'function' ? getText(e) : getText;
+      if (!text) return;
+      await copyTextToClipboard(text);
+      flashCopied('Đã copy', e.clientX, e.clientY);
+    });
+  }
+  // thienlv~add tooltip copy~20250816~end
+
+  if (!window.jsPlumb || !jsPlumb.getInstance){
+    alert('Không tải được jsPlumb. Kiểm tra đường dẫn /js/jsplumb.min.js');
+    return;
+  }
+
+  const j = jsPlumb.getInstance({
+    Container: stage,
+    /* OLD Connector: ["Bezier", { curviness: 55 }] */
+    /* NEW: Flowchart (vuông vức) */
+    Connector: ["Flowchart", { cornerRadius: 6, stub: 24, alwaysRespectStubs: true }],
+    /* OLD PaintStyle: { stroke: '#0b5fa5', strokeWidth: 2 } */
+    /* NEW: nét đứt */
+    /* OLD PaintStyle: { stroke: '#0b5fa5', strokeWidth: 2, dashstyle: '6 4' } */
+    /* NEW: mảnh hơn, màu đen */
+    /* OLD PaintStyle: { stroke: '#111', strokeWidth: 1.5, dashstyle: '6 4' } */
+    /* NEW: mảnh hơn */
+    PaintStyle: { stroke: '#111', strokeWidth: 1, dashstyle: '4 3' },
+    /* OLD HoverPaintStyle: { stroke: '#074a82', strokeWidth: 3 } */
+    /* NEW: giữ nét đứt khi hover */
+    /* OLD HoverPaintStyle: { stroke: '#074a82', strokeWidth: 3, dashstyle: '6 4' } */
+    /* NEW: giữ nét đứt, đen & mảnh */
+    /* OLD HoverPaintStyle: { stroke: '#111', strokeWidth: 1.5, dashstyle: '6 4' } */
+    /* NEW: mảnh hơn */
+    HoverPaintStyle: { stroke: '#111', strokeWidth: 1, dashstyle: '4 3' },
+    Endpoint: ["Dot", { radius: 4 }],
+    EndpointStyle: { fill: '#8fb8e8' },
+    /* OLD Overlays: [["Arrow", { location: 1, width: 8, length: 10, foldback:1 }]] */
+    /* NEW: open V-shaped arrow (PlainArrow), đen & mảnh */
+    /* OLD Overlays: [["PlainArrow", { location: 1, width: 10, length: 12, paintStyle: { stroke: '#111', strokeWidth: 1.5 } }]] */
+    /* NEW: PlainArrow mảnh hơn, kiểu V, không fill */
+    Overlays: [["PlainArrow", { location: 1, width: 6, length: 8, paintStyle: { stroke: '#111', strokeWidth: 1, fill: 'transparent' } }]],
+    ConnectionsDetachable: false
+  });
+
+  const UTable = s => String(s||'').trim();
+
+  // ===== Helpers: UID & Label cho cột =====
+  function colUID(expr){
+    const raw = String(expr || '').trim();
+    const upper = raw.toUpperCase();
+    let h = 2166136261; // FNV-1a
+    for (let i = 0; i < upper.length; i++){
+      h ^= upper.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    const head = upper.split('(')[0].replace(/[^A-Z0-9_$.]/g, '_').slice(0, 24) || 'COL';
+    return `${head}__${h.toString(16)}`;
+  }
+
+  function stripAlias(expr){
+    const s = String(expr || '').trim();
+    const m = s.match(/^\s*[A-Za-z_][\w$]*\.\s*("?)([A-Za-z_][\w$]*)\1\s*$/);
+    return m ? m[2] : s;
+  }
+
+  function prettyLabel(expr){
+    const s = String(expr || '').trim();
+    if (/^\w+\s*\(.*\)/.test(s)) return s.replace(/\s+/g,' ').replace(/\((.*)\)/, '(...)');
+    return stripAlias(s);
+  }
+
+  function shortExpr(expr){
+    const s = String(expr || '').trim();
+    if (/^\w+\s*\(.*\)/.test(s)) return s;
+    return stripAlias(s);
+  }
+
+  const ROW_BY_UUID = {};
+  let activeConns = new Set();
+  function showTip(text,x,y){ tipEl.textContent=text; tipEl.style.left=(x+14)+'px'; tipEl.style.top=(y+14)+'px'; tipEl.style.display='block'; }
+  function moveTip(x,y){ if(tipEl.style.display==='block'){ tipEl.style.left=(x+14)+'px'; tipEl.style.top=(y+14)+'px'; } }
+  function hideTip(){ tipEl.style.display='none'; }
+
+  // ===== Parse META: lưu Map cột theo UID và giữ label/full =====
+  function parseMeta(obj){
+    const idx={}; (obj.FieldList||[]).forEach((f,i)=> idx[f.FieldName]=String(i));
+    const I={ FINAL_VIEW_NAME:idx.FINAL_VIEW_NAME, TABLE_FROM:idx.TABLE_FROM, TABLE_TO:idx.TABLE_TO,
+              FIELD_FROM:idx.FIELD_FROM, FIELD_TO:idx.FIELD_TO, FIELD_TYPE:(idx.FIELD_TYPE ?? idx.RELATION_TYPE) };
+
+    const tables=new Set(), colsByTable=new Map(), relations=[], feedSet=new Set();
+    let finalView=null;
+
+    const addCol=(t, rawExpr)=>{
+      if(!t || !rawExpr) return null;
+      const uid = colUID(rawExpr);
+      const label = prettyLabel(rawExpr);
+      if(!colsByTable.has(t)) colsByTable.set(t, new Map());
+      colsByTable.get(t).set(uid, { label, full:String(rawExpr) });
+      return uid;
+    };
+
+    for(const row of (obj.Data||[])){
+      const view=row?.[I.FINAL_VIEW_NAME], from=row?.[I.TABLE_FROM], to=row?.[I.TABLE_TO];
+      const fraw=row?.[I.FIELD_FROM],     traw=row?.[I.FIELD_TO];
+      const typ=(row?.[I.FIELD_TYPE]||'JOIN').toUpperCase();
+
+      if(view && !finalView) finalView=view;
+      [view,from,to].forEach(x=> x && tables.add(x));
+
+      const fuid = addCol(from, fraw);
+      const tuid = addCol(to,   traw);
+
+      relations.push({
+        from:from, to:to, type:typ,
+        fromUid:fuid, toUid:tuid,
+        fromLabel:String(fraw||''), toLabel:String(traw||'')
+      });
+
+      if (view && from){
+        const k=`${view}->${from}`;
+        if(!feedSet.has(k)){ relations.push({ from:view, to:from, type:'FEEDS_VIEW' }); feedSet.add(k); }
+      }
+    }
+    return { tables:[...tables], relations, finalView, colsByTable };
+  }
+
+  // ===== Store & render =====
+  const META = {};
+  const ensureMeta = t => { if(!META[t]) META[t]={columnsMap:new Map()}; };
+
+  function renderTable(table, pos){
+    ensureMeta(table);
+    const meta = META[table];
+
+    const el = document.createElement('div');
+    el.className='node'; el.id=`table_${table}`;
+    el.style.left=pos.x+'px'; el.style.top=pos.y+'px';
+    el.innerHTML=`<div class="node-header"><div>${table}</div></div><div class="node-body"></div>`;
+    stage.appendChild(el);
+    j.draggable(el,{containment:true});
+
+    const body=el.querySelector('.node-body'); const KEY=UTable(table).toUpperCase();
+    const header=el.querySelector('.node-header');
+
+    j.addEndpoint(header,{anchor:'Left', isTarget:true, uuid:`TBL:T:${KEY}`, maxConnections:-1});
+    j.addEndpoint(header,{anchor:'Right',isSource:true, uuid:`TBL:S:${KEY}`, maxConnections:-1});
+
+    // thienlv~add tooltip copy table name~20250816~start
+    // >>> Copy tên bảng khi click header title
+    const headerTitle = header.querySelector('div'); // div đầu trong .node-header
+    bindSafeCopy(headerTitle, () => table);
+    // thienlv~add tooltip copy table name~20250816~end
+
+    const tableColsMap = meta.columnsMap || new Map(); // Map<uid, {label, full}>
+    tableColsMap.forEach((info, colUid) => {
+      const row=document.createElement('div'); row.className='col';
+      const left=document.createElement('div'); left.className='port target';
+      const label=document.createElement('div'); label.className='col-name';
+      // label.textContent=info.label; label.title = info.full;
+      // thienlv~add tooltip copy columns full name~20250816~start
+      label.textContent = info.full; 
+      // label.title       = info.full;
+      // thienlv~add tooltip copy columns full name~20250816~end
+      const right=document.createElement('div'); right.className='port source right';
+      row.appendChild(left); row.appendChild(label); row.appendChild(right); body.appendChild(row);
+      
+      // thienlv~add tooltip copy columns full name~20250816~start
+      bindSafeCopy(label, () => info.full);
+      // thienlv~add tooltip copy columns full name~20250816~end
+
+      const uidT = `COL:T:${KEY}:${colUid}`;
+      const uidS = `COL:S:${KEY}:${colUid}`;
+      ROW_BY_UUID[uidT] = row; ROW_BY_UUID[uidS] = row;
+
+      j.addEndpoint(left,  {anchor:'Left',  isTarget:true, uuid:uidT, maxConnections:-1});
+      j.addEndpoint(right, {anchor:'Right', isSource:true, uuid:uidS, maxConnections:-1});
+
+      const onEnter = ()=>{
+        const eps = [j.getEndpoint(uidT), j.getEndpoint(uidS)].filter(Boolean);
+        eps.forEach(ep=>{
+          ep.connections.forEach(conn=>{
+            conn.addClass('hl');
+            conn.endpoints.forEach(e=> e.addClass && e.addClass('hl'));
+            activeConns.add(conn);
+          });
+        });
+      };
+      const onMove = (e)=> moveTip(e.clientX, e.clientY);
+      const onLeave = ()=>{
+        activeConns.forEach(c=>{ c.removeClass && c.removeClass('hl'); c.endpoints.forEach(e=> e.removeClass && e.removeClass('hl')); });
+        activeConns.clear();
+        hideTip();
+      };
+      row.addEventListener('mouseenter', onEnter);
+      row.addEventListener('mousemove', onMove);
+      row.addEventListener('mouseleave', onLeave);
+    });
+  }
+
+  function layoutBFS(parsed){
+    const PADX = 60, PADY = 200, COLW = 500, ROWH = 300;
+    const adj = {}, parents = {}, all = new Set(parsed.tables);
+    const addEdge = (u,v)=>{ if(!u||!v) return; (adj[u]??=[]).push(v); (parents[v]??=[]).push(u); all.add(u); all.add(v); };
+    parsed.relations.forEach(r=>{
+      if (r.type === 'FEEDS_VIEW') addEdge(r.from, r.to);
+      else if (r.fromUid && r.toUid) addEdge(r.from, r.to);
+    });
+
+    const level = {}, q = [];
+    if (parsed.finalView){ level[parsed.finalView]=0; q.push(parsed.finalView); }
+    else { [...all].forEach(n=>{ if(!(n in parents)){ level[n]=0; q.push(n); } }); }
+
+    while (q.length){
+      const u = q.shift();
+      for (const v of (adj[u]||[])){
+        if (!(v in level)){ level[v] = level[u] + 1; q.push(v); }
+      }
+    }
+    const maxL = Math.max(0, ...Object.values(level));
+    [...all].forEach(n=>{ if(!(n in level)) level[n] = maxL + 1; });
+
+    const groups = {}; [...all].forEach(n=> (groups[level[n]]??=[]).push(n));
+    const pos = {};
+    (groups[0]||[]).forEach((n,i)=>{ pos[n] = { x: PADX, y: PADY + i*ROWH }; });
+    const levels = Object.keys(groups).map(Number).sort((a,b)=>a-b).filter(l=>l>0);
+    for (const l of levels){
+      const placed = new Set();
+      let cursorY = PADY;
+      const prev = (groups[l-1]||[]).slice().sort((a,b)=>(pos[a]?.y||0)-(pos[b]?.y||0));
+      for (const p of prev){
+        const kids = (adj[p]||[]).filter(k=> level[k]===l && !placed.has(k));
+        if (!kids.length) continue;
+        const baseY = pos[p]?.y ?? cursorY;
+        const blockH = (kids.length - 1) * ROWH;
+        let startY = baseY - blockH/2;
+        if (startY < PADY){ startY = PADY; }
+        if (startY < cursorY) startY = cursorY;
+        kids.forEach((k,i)=>{ pos[k] = { x: PADX + l*COLW, y: startY + i*ROWH }; placed.add(k); });
+        cursorY = Math.max(cursorY, startY + blockH + ROWH/2);
+      }
+      for (const n of (groups[l]||[])){
+        if (placed.has(n)) continue;
+        pos[n] = { x: PADX + l*COLW, y: cursorY };
+        cursorY += ROWH;
+      }
+    }
+    Object.keys(pos).sort((a,b)=> (level[a]-level[b]) || (pos[a].y - pos[b].y))
+      .forEach(n => renderTable(n, pos[n]));
+
+    const width  = Math.max(...Object.values(pos).map(p=>p.x)) + 500;
+    const height = Math.max(...Object.values(pos).map(p=>p.y)) + 400;
+    stage.style.minWidth  = Math.max(1400, width)  + 'px';
+    stage.style.minHeight = Math.max(900,  height) + 'px';
+  }
+
+  function connectAll(relations){
+    relations.forEach(r=>{
+      const FT=r.from?.toUpperCase(); const TT=r.to?.toUpperCase();
+      if(!FT || !TT) return;
+
+      const srcId = r.fromUid ? `COL:S:${FT}:${r.fromUid}` : `TBL:S:${FT}`;
+      const tgtId = r.toUid   ? `COL:T:${TT}:${r.toUid}`   : `TBL:T:${TT}`;
+      const src=j.getEndpoint(srcId), tgt=j.getEndpoint(tgtId);
+      if(!src||!tgt) return;
+
+      // const tip = (r.fromUid && r.toUid)
+      //   ? `${r.type || 'JOIN'}: ${shortExpr(r.fromLabel)} = ${shortExpr(r.toLabel)}`
+      //   : (r.type==='FEEDS_VIEW' ? 'feeds' : (r.type||'JOIN'));
+      // ==== TIP cho connection ====
+      const hasCols = !!(r.fromUid && r.toUid && r.fromLabel && r.toLabel);
+
+      const tip = hasCols
+        ? `${r.type || 'JOIN'}: ${r.fromLabel} = ${r.toLabel}`
+        : (r.type
+            ? `${r.type} ${r.from || ''} → ${r.to || ''}`.trim()
+            : 'JOIN');
+
+      const conn=j.connect({
+        source:src, target:tgt, anchors:['Right','Left'],
+        /* OLD paintStyle:{ stroke:'#0b5fa5', strokeWidth:2 } */
+        /* NEW dashed */ /* OLD paintStyle:{ stroke:'#0b5fa5', strokeWidth:2, dashstyle:'6 4' } */
+        /* NEW dashed black thin */ /* OLD paintStyle:{ stroke:'#111', strokeWidth:1.5, dashstyle:'6 4' } */
+        /* NEW dashed thinner */ paintStyle:{ stroke:'#111', strokeWidth:1, dashstyle:'4 3' },
+        /* OLD hoverPaintStyle:{ stroke:'#074a82', strokeWidth:3 } */
+        /* NEW dashed hover */ /* OLD hoverPaintStyle:{ stroke:'#074a82', strokeWidth:3, dashstyle:'6 4' } */
+        /* NEW dashed black thin hover */ /* OLD hoverPaintStyle:{ stroke:'#111', strokeWidth:1.5, dashstyle:'6 4' } */
+        /* NEW dashed thinner hover */ hoverPaintStyle:{ stroke:'#111', strokeWidth:1, dashstyle:'4 3' }
+      });
+      
+      // thienlv~add tooltip copy connection text~20250816~start
+      // >>> Click connection để copy text
+      // conn.bind('click', async (c, e) => {
+      //   // xây text copy
+      //   let copyStr = '';
+      //   if (r.fromUid && r.toUid) {
+      //     copyStr = `${r.fromLabel} = ${r.toLabel}`;
+      //   } else {
+      //     copyStr = (r.type === 'FEEDS_VIEW') ? `${r.from} -> ${r.to}` : (r.type || 'JOIN');
+      //   }
+      //   await copyTextToClipboard(copyStr);
+      //   if (e && e.clientX != null) flashCopied('Đã copy', e.clientX, e.clientY);
+      // });
+      // >>> Click connection để copy text
+      conn.bind('click', async (c, e) => {
+        const hasCols = !!(r.fromUid && r.toUid && r.fromLabel && r.toLabel);
+
+        const copyStr = hasCols
+          ? `${r.fromLabel} = ${r.toLabel}`
+          : (r.type === 'FEEDS_VIEW'
+              ? `${r.from} -> ${r.to}`
+              : (r.type
+                  ? `${r.type} ${r.from || ''} -> ${r.to || ''}`.trim()
+                  : 'JOIN'));
+
+        await copyTextToClipboard(copyStr);
+        if (e && e.clientX != null) flashCopied('Đã copy', e.clientX, e.clientY);
+      });
+      // thienlv~add tooltip copy connection text~20250816~end
+
+      if (r.fromUid && r.toUid){
+        const srcRow = ROW_BY_UUID[srcId];
+        const tgtRow = ROW_BY_UUID[tgtId];
+        conn.bind('mouseover', (c, e)=>{
+          if (srcRow) srcRow.classList.add('hl');
+          if (tgtRow) tgtRow.classList.add('hl');
+          conn.addClass('hl'); conn.endpoints.forEach(ep=> ep.addClass && ep.addClass('hl'));
+          showTip(tip, e.clientX, e.clientY);
+        });
+        conn.bind('mousemove', (c, e)=> moveTip(e.clientX, e.clientY));
+        conn.bind('mouseout', ()=>{
+          if (srcRow) srcRow.classList.remove('hl');
+          if (tgtRow) tgtRow.classList.remove('hl');
+          conn.removeClass && conn.removeClass('hl');
+          conn.endpoints.forEach(ep=> ep.removeClass && ep.removeClass('hl'));
+          hideTip();
+        });
+      }
+    });
+  }
+
+  function build(metaObj){
+    metaObj.tables.forEach(t=>{
+      ensureMeta(t);
+      META[t].columnsMap = metaObj.colsByTable.get(t) || new Map();
+    });
+    j.batch(()=>{
+      layoutBFS(metaObj);
+      connectAll(metaObj.relations);
+    });
+  }
+
+  // // Zoom & re-layout
+  // let currentScale=1; const applyZoom=()=>{ stage.style.transform=`scale(${currentScale})`; };
+  // document.getElementById('btnZoomIn').onclick=()=>{ currentScale=Math.min(2,currentScale+0.1); applyZoom(); };
+  // document.getElementById('btnZoomOut').onclick=()=>{ currentScale=Math.max(0.5,currentScale-0.1); applyZoom(); };
+  // document.getElementById('btnZoomReset').onclick=()=>{ currentScale=1; applyZoom(); };
+  // document.getElementById('btnLayout').onclick=()=>{ 
+  //   const key = getKeyFromHash();
+  //   const meta = readPayloadByKey(key) || { FieldList:[], Data:[] };
+  //   stage.innerHTML=''; for(const k in ROW_BY_UUID) delete ROW_BY_UUID[k];
+  //   if (j.deleteEveryEndpoint) j.deleteEveryEndpoint();
+  //   try { const parsed = parseMeta(meta); build(parsed); } catch(e){ console.error('ERD parse error:', e); }
+  // };
+  // ===== Zoom, wheel zoom-to-cursor & re-layout =====
+  // Thienlv ~add zoom wheel~20250816~start
+  const canvas = document.getElementById('canvas');
+  let currentScale = 1;
+
+  const MIN_ZOOM = 0.4;
+  const MAX_ZOOM = 3;
+  const STEP     = 0.10;      // nút +/- mỗi lần
+  const WHEEL_K  = 0.0015;    // độ nhạy con lăn (trackpad/wheel)
+
+  function applyZoom() {
+    stage.style.transform = `scale(${currentScale})`;
+  }
+
+  // Zoom giữ nguyên điểm dưới con trỏ
+  function zoomAtPointer(clientX, clientY, newScale) {
+    const rect = canvas.getBoundingClientRect();
+    const prev = currentScale;
+
+    // Toạ độ nội dung (content coords) trỏ tới trước khi zoom
+    const contentX = (canvas.scrollLeft + (clientX - rect.left)) / prev;
+    const contentY = (canvas.scrollTop  + (clientY - rect.top )) / prev;
+
+    currentScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newScale));
+    applyZoom();
+
+    // Sau khi đổi scale, giữ điểm content đó nằm đúng dưới con trỏ
+    canvas.scrollLeft = contentX * currentScale - (clientX - rect.left);
+    canvas.scrollTop  = contentY * currentScale - (clientY - rect.top);
+  }
+
+  // Zoom vào giữa khung nhìn (dùng cho nút bấm)
+  function zoomAtViewportCenter(newScale) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = rect.left + rect.width  / 2;
+    const cy = rect.top  + rect.height / 2;
+    zoomAtPointer(cx, cy, newScale);
+  }
+
+  // Nút bấm
+  document.getElementById('btnZoomIn').onclick  = () => zoomAtViewportCenter(currentScale + STEP);
+  document.getElementById('btnZoomOut').onclick = () => zoomAtViewportCenter(currentScale - STEP);
+  // document.getElementById('btnZoomReset').onclick = () => {
+  //   currentScale = 1; applyZoom();
+  // };
+  // fix zoom left
+  document.getElementById('btnZoomReset').onclick = () => {
+  currentScale = 1;
+  applyZoom();
+  // đưa viewport về góc trên-trái
+  const canvas = document.getElementById('canvas'); // (bạn đã có biến canvas ở trên, có thể dùng lại)
+  canvas.scrollLeft = 0;
+  canvas.scrollTop  = 0;
+  };
+  // fix zoom left~end
+
+  // Auto Layout (giữ như cũ)
+  document.getElementById('btnLayout').onclick = () => {
+    const key = getKeyFromHash();
+    const meta = readPayloadByKey(key) || { FieldList:[], Data:[] };
+    stage.innerHTML=''; for(const k in ROW_BY_UUID) delete ROW_BY_UUID[k];
+    if (j.deleteEveryEndpoint) j.deleteEveryEndpoint();
+    try { const parsed = parseMeta(meta); build(parsed); } catch(e){ console.error('ERD parse error:', e); }
+  };
+
+  // Con lăn chuột: ZOOM-TO-CURSOR
+  canvas.addEventListener('wheel', (e) => {
+    // Nếu muốn “chỉ zoom khi giữ Ctrl”, bỏ comment dòng dưới:
+    // if (!e.ctrlKey) return;  // giữ Ctrl để zoom, thả để cuộn
+
+    e.preventDefault(); // chặn cuộn mặc định để thay bằng zoom
+    const factor = Math.exp(-e.deltaY * WHEEL_K);         // mượt cho trackpad/wheel
+    const targetScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, currentScale * factor));
+    zoomAtPointer(e.clientX, e.clientY, targetScale);
+  }, { passive: false });
+  // Thienlv ~add zoom wheel~20250816~end
+  // thienlv ~add grab gesture~20250816~start
+    // ===== Drag-to-pan (như Figma) =====
+  const panState = {
+    isPanning: false,
+    startX: 0,
+    startY: 0,
+    startScrollLeft: 0,
+    startScrollTop: 0,
+    spaceDown: false,   // bật nếu muốn hỗ trợ "giữ Space để pan ở mọi nơi"
+  };
+
+  // (tuỳ chọn) bật pan khi giữ Space
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { panState.spaceDown = true; e.preventDefault(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') { panState.spaceDown = false; }
+  });
+
+  function inNode(el) {
+    return !!(el && el.closest && el.closest('.node'));
+  }
+
+  function tryStartPan(e) {
+    // Chuột giữa: pan ở mọi chỗ
+    if (e.button === 1) return true;
+
+    // Chuột trái:
+    // - nếu giữ Space => pan (kể cả trên node)
+    // - nếu KHÔNG giữ Space => chỉ pan khi click vùng trống (không phải .node)
+    if (e.button === 0) {
+      if (panState.spaceDown) return true;
+      if (!inNode(e.target)) return true;
+    }
+    return false;
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (!tryStartPan(e)) return;
+
+    e.preventDefault();
+    panState.isPanning = true;
+
+    const rect = canvas.getBoundingClientRect();
+    panState.startX = e.clientX - rect.left;
+    panState.startY = e.clientY - rect.top;
+    panState.startScrollLeft = canvas.scrollLeft;
+    panState.startScrollTop  = canvas.scrollTop;
+
+    // đổi con trỏ & chặn text selection
+    document.body.classList.add('grabbing');
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!panState.isPanning) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const dx = x - panState.startX;
+    const dy = y - panState.startY;
+
+    // dịch scroll ngược chiều kéo
+    canvas.scrollLeft = panState.startScrollLeft - dx;
+    canvas.scrollTop  = panState.startScrollTop  - dy;
+  });
+
+  function stopPan() {
+    if (!panState.isPanning) return;
+    panState.isPanning = false;
+    document.body.classList.remove('grabbing');
+  }
+
+  window.addEventListener('mouseup', stopPan);
+  canvas.addEventListener('mouseleave', stopPan);
+
+  // (tuỳ chọn) touch pan đơn giản trên vùng trống
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return; // không xử lý đa điểm ở đây
+    const t = e.touches[0];
+    if (inNode(e.target) && !panState.spaceDown) return;
+
+    const rect = canvas.getBoundingClientRect();
+    panState.isPanning = true;
+    panState.startX = t.clientX - rect.left;
+    panState.startY = t.clientY - rect.top;
+    panState.startScrollLeft = canvas.scrollLeft;
+    panState.startScrollTop  = canvas.scrollTop;
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (!panState.isPanning || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const rect = canvas.getBoundingClientRect();
+    const x = t.clientX - rect.left;
+    const y = t.clientY - rect.top;
+
+    const dx = x - panState.startX;
+    const dy = y - panState.startY;
+
+    canvas.scrollLeft = panState.startScrollLeft - dx;
+    canvas.scrollTop  = panState.startScrollTop  - dy;
+  }, { passive: true });
+
+  canvas.addEventListener('touchend', () => { panState.isPanning = false; });
+  // thienlv~add drag gesture~20250816~end
+
+  // ==== Khởi động (bao gồm F5) ====
+  try{
+    const key  = getKeyFromHash();
+    const meta = readPayloadByKey(key) || { FieldList:[], Data:[] };
+    const parsed = parseMeta(meta);
+    build(parsed);
+  }catch(e){ console.error('ERD parse error:', e); }
+
+  // Cho phép đổi hash thủ công/back-forward (tuỳ chọn)
+  window.addEventListener('hashchange', ()=>{
+    const key  = getKeyFromHash();
+    const meta = readPayloadByKey(key) || { FieldList:[], Data:[] };
+    try {
+      stage.innerHTML=''; for(const k in ROW_BY_UUID) delete ROW_BY_UUID[k];
+      if (j.deleteEveryEndpoint) j.deleteEveryEndpoint();
+      const parsed = parseMeta(meta);
+      build(parsed);
+    } catch (e) { console.error('ERD parse error:', e); }
+  });
+
+})();
+</script>
+</body>
+</html>

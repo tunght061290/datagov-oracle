@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SQL Lineage</title>
+    <style>
+        :root {
+            /* DataGov Unified Design System (VNPT Blue + Teal + Slate) */
+            --bg: #f5f7fb;
+            --panel: #eef5fc;
+            --card: #ffffff;
+            --accent: #0b5fae;
+            --accent-dark: #094f91;
+            --text: #0f172a;
+            --muted: #64748b;
+            --line: #e2e8f0;
+            --chip: #eef5fc;
+            --hl: #0f766e;
+            --flow-color: #0b5fae;
+
+            /* Width cố định để node không phình theo tên */
+            --node-w: 300px;
+            --node-max-w: 360px;
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif
+        }
+
+        header {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--line);
+            background: var(--card);
+            color: var(--text);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .05)
+        }
+
+        .btn {
+            background: var(--accent);
+            color: #fff;
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: background .15s, border-color .15s
+        }
+
+        .btn.alt {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid #cbd5e1
+        }
+
+        .btn:hover {
+            filter: brightness(.95)
+        }
+
+        #canvas {
+            position: relative;
+            overflow: auto;
+            background-color: var(--bg);
+            background-image: radial-gradient(rgba(100, 116, 139, 0.24) 1px, transparent 1px);
+            background-size: 18px 18px;
+            height: calc(100vh - 52px)
+        }
+
+        #stage {
+            position: relative;
+            min-height: 900px;
+            min-width: 2400px;
+            padding: 20px;
+            transform-origin: 0 0
+        }
+
+        /* Node cố định width + ellipsis để không vỡ layout khi tên dài */
+        .node {
+            position: absolute;
+            width: var(--node-w);
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, .08)
+        }
+
+        .node.expand {
+            width: var(--node-max-w);
+        }
+
+        /* Alt + double-click tiêu đề để mở rộng tạm */
+
+        .node-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--line);
+            background: #f8fafc;
+            border-radius: 12px 12px 0 0;
+            font-weight: 600;
+            color: var(--text)
+        }
+
+        .node-title {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .node-body {
+            padding: 4px 0;
+            max-height: none;
+            overflow-y: auto
+        }
+
+        .col {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-bottom: 1px solid #f1f5f9;
+            transition: background .15s, box-shadow .15s
+        }
+
+        .col:last-child {
+            border-bottom: none
+        }
+
+        .col:hover {
+            background: var(--chip)
+        }
+
+        /* Ports */
+        .port {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #bfdbfe;
+            border: 1px solid #60a5fa
+        }
+
+        .port.source {
+            background: #99f6e4;
+            border-color: #0f766e
+        }
+
+        .port.target {
+            background: #93c5fd;
+            border-color: #0b5fae
+        }
+
+        .port.right {
+            margin-left: auto
+        }
+
+        .col-name {
+            flex: 1;
+            min-width: 0;
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        /* Connection Styling */
+        .jtk-connector path[fill="none"] {
+            stroke-dasharray: 6, 6;
+            animation: pipeline-flow-slow 2s linear infinite;
+            stroke-linecap: round;
+            transition: stroke 0.3s, stroke-width 0.3s;
+        }
+
+        /* Default arrows style */
+
+        .fixed-arrow path {
+            vector-effect: non-scaling-stroke;
+        }
+        
+        .jtk-overlay svg path {
+            fill: #0b5fae !important;
+            stroke: #0b5fae !important;
+            stroke-width: 1.5 !important;
+            opacity: 0.85 !important;
+        }
+
+        .jtk-overlay {
+            opacity: 1 !important;
+            z-index: 999;
+        }
+
+        .jtk-connector path:not([fill="none"]) {
+
+            fill: #B3B3B3;
+            stroke: #B3B3B3;
+            transition: fill 0.3s, stroke 0.3s;
+        }
+
+        /* Hover highlight connection path & arrows */
+        .jtk-connector.hl path[fill="none"] {
+            stroke: var(--hl) !important;
+            stroke-width: 3.5 !important;
+            stroke-dasharray: 8, 4;
+            animation: pipeline-flow-fast 1.5s linear infinite !important;
+        }
+        .jtk-connector.hl path:not([fill="none"]) {
+            fill: var(--hl) !important;
+            stroke: var(--hl) !important;
+        }
+
+        .jtk-endpoint.hl circle,
+        .jtk-endpoint.hl path {
+            fill: var(--hl) !important;
+        }
+
+        /* Click flow highlight connection path & arrows */
+        .jtk-connector.flow-active path[fill="none"] {
+            stroke: var(--flow-color) !important;
+            stroke-width: 3 !important;
+            stroke-dasharray: 8, 4;
+            animation: pipeline-flow-fast 1s linear infinite !important;
+            filter: drop-shadow(0 0 3px rgba(2, 132, 199, 0.4));
+        }
+        .jtk-connector.flow-active path:not([fill="none"]) {
+            fill: #3976f8 !important;
+            stroke: #3976f8 !important;
+            stroke-width: 1.5 !important;
+        }
+
+        .jtk-endpoint.flow-active circle,
+        .jtk-endpoint.flow-active path {
+            fill: var(--flow-color) !important;
+            stroke: var(--flow-color) !important;
+        }
+
+        /* Selected Column Styling */
+        .col.selected {
+            background: var(--chip);
+            box-shadow: inset 3px 0 0 var(--flow-color);
+        }
+
+        /* Keyframes for flowing effect */
+        @keyframes pipeline-flow-slow {
+            from {
+                stroke-dashoffset: 24;
+            }
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        @keyframes pipeline-flow-fast {
+            from {
+                stroke-dashoffset: 24;
+            }
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        
+
+        /* Stronger directional arrows */
+        .jtk-overlay {
+            opacity: 0.5;
+        }
+
+        .jtk-connector path[fill="none"] {
+            filter: drop-shadow(0 0 1px rgba(99,102,241,.25));
+        }
+
+        .jtk-connector.flow-active path:not([fill="none"]) {
+            filter: drop-shadow(0 0 5px rgba(37,99,235,.45));
+        }
+
+        
+        /* ===== FORCE VISIBLE FLOW ARROWS ===== */
+        .jtk-connector path[fill="none"] {
+            stroke: #64748b !important;
+            stroke-width: 1.5px !important;
+            stroke-dasharray: 4;
+            marker-end: url(#lineage-arrowhead);
+        }
+
+        svg defs marker#lineage-arrowhead path {
+            fill: #0b5fae !important;
+        }
+
+        /* Giữ arrow size cố định khi highlight - không scale theo stroke-width */
+        .jtk-connector.hl .jtk-overlay svg,
+        .jtk-connector.flow-active .jtk-overlay svg {
+            width: 16px !important;
+            height: 16px !important;
+        }
+
+        /* Fix: Arrow overlay không phình khi stroke-width tăng */
+        .jtk-connector.hl path:not([fill="none"]),
+        .jtk-connector.flow-active path:not([fill="none"]) {
+            /* Dùng transform scale để bù lại việc arrow bị phóng to */
+            transform-origin: center;
+            transform-box: fill-box;
+        }
+
+        /* Ép kích thước SVG container của overlay cố định */
+        .jtk-connector.hl .jtk-overlay,
+        .jtk-connector.flow-active .jtk-overlay {
+            transform: scale(0.65) !important;
+            transform-origin: center !important;
+        }
+
+
+        /* Tooltip */
+        #tt {
+			position: fixed;
+			display: none;
+			z-index: 9999;
+
+			background: #ffffff;
+			color: #1e293b;
+
+			padding: 12px 14px;
+			border-radius: 12px;
+
+			font-size: 11px;
+			line-height: 1.6;
+
+			pointer-events: auto;
+			white-space: pre-wrap;
+
+			max-width: 520px;
+			word-break: break-word;
+
+			border: 1px solid #cbd5e1;
+
+			box-shadow:
+				0 10px 30px rgba(15, 23, 42, 0.12),
+				0 2px 8px rgba(15, 23, 42, 0.08);
+
+			backdrop-filter: blur(8px);
+
+			transition: opacity 0.15s ease-in-out;
+		}
+        .col-fx {
+            font-size: 9px;
+            color: var(--accent);
+            font-style: italic;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-left: 2px;
+            opacity: .75;
+        }
+
+        /* Copy Button styling inside tooltip */
+        .copy-btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+
+			background: #f8fafc;
+			color: #334155;
+
+			border: 1px solid #cbd5e1;
+			border-radius: 6px;
+
+			padding: 4px 8px;
+
+			font-size: 10px;
+			font-weight: 600;
+
+			cursor: pointer;
+			transition: all 0.18s ease;
+
+			user-select: none;
+		}
+        .copy-btn:hover {
+			background: #eef2ff;
+			border-color: #94a3b8;
+			color: #0f172a;
+		}
+        .copy-btn svg {
+            flex-shrink: 0;
+        }
+
+        .node-source {
+            display: inline-flex;
+            align-items: center;
+
+            max-width: 100%;
+
+            padding: 2px 8px;
+
+            margin-bottom: -2px;
+
+            background: #06b6d4;
+            color: white;
+
+            font-size: 10px;
+            font-weight: 700;
+
+            border-radius: 0 0 8px 0;
+
+            letter-spacing: .2px;
+
+            box-shadow: 0 1px 2px rgba(0,0,0,.08);
+
+            position: relative;
+            z-index: 2;
+        }
+
+        .node-source-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .node {
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <!-- <strong>SQL Lineage</strong> -->
+        <div style="flex:1"></div>
+		<button id="export-excel" class="btn alt">Export Excel</button>
+        <button id="btnLayout" class="btn alt">Auto Layout</button>
+        <button id="btnZoomIn" class="btn">Zoom In</button>
+        <button id="btnZoomOut" class="btn">Zoom Out</button>
+        <button id="btnZoomReset" class="btn alt">Reset / Fit</button>
+    </header>
+
+    <div id="canvas">
+        <div id="stage"></div>
+    </div>
+    <div id="tt"></div>
+
+    <svg width="0" height="0" style="position:absolute">
+        <defs>
+            <marker id="lineage-arrowhead"
+                    markerWidth="6"
+                    markerHeight="6"
+                    refX="6"
+                    refY="3"
+                    orient="auto"
+                    markerUnits="userSpaceOnUse">
+                <path d="M0,0 L0,6 L9,3 z" fill="#2563eb"></path>
+            </marker>
+        </defs>
+    </svg>
+
+
+    <!-- Fallback JSON (khi không truyền ?meta64) -->
+    <script>
+        window.__META_IN__ = ``;
+    </script>
+
+    <script src="/js/jsplumb.min.js"></script>
+    <script>
+        (function () {
+            const stage = document.getElementById('stage');
+            const canvas = document.getElementById('canvas');
+            const tipEl = document.getElementById('tt');
+
+            // ==== Nhận meta64 từ URL (nếu có) ====
+            (function injectMetaFromUrl() {
+                const p = new URLSearchParams(location.search);
+                const m = p.get('meta64');
+                if (!m) return;
+                try {
+                    const b64 = m.replace(/-/g, '+').replace(/_/g, '/');
+                    const pad = b64.length % 4 ? '===='.slice(b64.length % 4) : '';
+                    const json = decodeURIComponent(escape(atob(b64 + pad)));
+                    // console.log(json)
+                    window.__META_IN__ = json;
+                } catch (e) { console.error('Decode meta64 error:', e); }
+            })();
+
+
+
+            // ==== jsPlumb config theo Lineage_1.html (đường mảnh, endpoint nhỏ, nay có thêm flow arrows) ====
+            const BASE_CURVINESS = 55;
+            const j = jsPlumb.getInstance({
+                Container: stage,
+                Connector: ["Bezier", { curviness: BASE_CURVINESS }],
+                PaintStyle: { stroke: '#818cf8', strokeWidth: 2.2 },  // nét rõ hơn cho dòng chảy
+                HoverPaintStyle: { stroke: '#C0C0C0', strokeWidth: 1.5 },
+                Endpoint: ["Dot", { radius: 2 }],
+                EndpointStyle: { fill: '#d8b4fe' },
+                Overlays: [[
+                            "Arrow",
+                            {
+                                location: 1,
+                                width: 16,
+                                length: 16,
+                                foldback: 0.9,
+                                cssClass: "fixed-arrow",
+                                paintStyle: {
+                                    fill: "#2563eb",
+                                    stroke: "#2563eb",
+                                    strokeWidth: 1
+                                }
+                            }
+                        ]]
+            });
+
+            const NODE_W = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--node-w')) || 300;
+
+            const U = s => (s || '').replace(/\s*\(.*\)/, '').trim().toUpperCase();
+            const ROW_BY_UUID = {};
+            let activeConns = new Set();
+
+            // Caching expressions to avoid escaping issues in inline HTML/JS
+            window.EXPR_CACHE = {};
+
+            function escapeHtml(text) {
+                if (!text) return '';
+                return text.replace(/&/g, "&amp;")
+                           .replace(/</g, "&lt;")
+                           .replace(/>/g, "&gt;")
+                           .replace(/"/g, "&quot;")
+                           .replace(/'/g, "&#039;");
+            }
+
+            window.copyTextToClipboard = function(btn, text) {
+			if (!text) return;
+
+			async function modernCopy() {
+				await navigator.clipboard.writeText(text);
+			}
+
+			function fallbackCopy() {
+				const ta = document.createElement('textarea');
+				ta.value = text;
+
+				// tránh scroll jump
+				ta.style.position = 'fixed';
+				ta.style.top = '-9999px';
+				ta.style.left = '-9999px';
+
+				document.body.appendChild(ta);
+				ta.focus();
+				ta.select();
+
+				try {
+					document.execCommand('copy');
+				} finally {
+					document.body.removeChild(ta);
+				}
+			}
+
+			const doSuccess = () => {
+				const originalHtml = btn.innerHTML;
+
+				btn.innerHTML = `
+					<svg xmlns="http://www.w3.org/2000/svg"
+						 width="10" height="10"
+						 viewBox="0 0 24 24"
+						 fill="none"
+						 stroke="#10B981"
+						 stroke-width="2.5"
+						 stroke-linecap="round"
+						 stroke-linejoin="round">
+						<polyline points="20 6 9 17 4 12"></polyline>
+					</svg>
+					Copied!
+				`;
+
+				btn.style.borderColor = '#10B981';
+				btn.style.color = '#10B981';
+
+				setTimeout(() => {
+					btn.innerHTML = originalHtml;
+					btn.style.borderColor = '';
+					btn.style.color = '';
+				}, 1500);
+			};
+
+			// ưu tiên Clipboard API
+			if (navigator.clipboard && window.isSecureContext) {
+				modernCopy()
+					.then(doSuccess)
+					.catch(() => {
+						try {
+							fallbackCopy();
+							doSuccess();
+						} catch (err) {
+							console.error('Copy failed:', err);
+						}
+					});
+			} else {
+				try {
+					fallbackCopy();
+					doSuccess();
+				} catch (err) {
+					console.error('Copy failed:', err);
+				}
+			}
+		};
+
+            let hideTimeout = null;
+
+            function showTip(html, x, y) {
+                if (hideTimeout) {
+                    clearTimeout(hideTimeout);
+                    hideTimeout = null;
+                }
+                tipEl.innerHTML = html;
+                tipEl.style.left = (x + 14) + 'px';
+                tipEl.style.top = (y + 14) + 'px';
+                tipEl.style.display = 'block';
+                tipEl.style.opacity = '1';
+            }
+
+            function moveTip(x, y) {
+                if (tipEl.style.display === 'block' && !hideTimeout) {
+                    tipEl.style.left = (x + 14) + 'px';
+                    tipEl.style.top = (y + 14) + 'px';
+                }
+            }
+
+            function hideTip() {
+				if (hideTimeout) {
+					clearTimeout(hideTimeout);
+					hideTimeout = null;
+				}
+
+				tipEl.style.display = 'none';
+				tipEl.style.opacity = '0';
+			}
+
+			function hideTipDelayed() {
+				if (hideTimeout) clearTimeout(hideTimeout);
+
+				hideTimeout = setTimeout(() => {
+					tipEl.style.display = 'none';
+					tipEl.style.opacity = '0';
+					hideTimeout = null;
+				}, 300);
+			}
+
+            tipEl.addEventListener('mouseenter', () => {
+                if (hideTimeout) {
+                    clearTimeout(hideTimeout);
+                    hideTimeout = null;
+                }
+            });
+
+            tipEl.addEventListener('mouseleave', () => {
+                hideTip();
+            });
+			canvas.addEventListener('click', (e) => {
+				if (!e.target.closest('.col') && !e.target.closest('#tt')) {
+					clearFlowHighlight();
+					hideTip(); // thêm dòng này
+				}
+			});
+
+            // ==== Tracing Flow Lineage Recursively ====
+            let selectedCol = null; // { uidT, uidS, rowElement }
+            let activeFlowConns = new Set();
+            let activeFlowEndpoints = new Set();
+
+            function traceLineage(startUid, direction) {
+                const visited = new Set();
+                const connections = new Set();
+                const endpoints = new Set();
+
+                function dfs(uid) {
+                    if (visited.has(uid)) return;
+                    visited.add(uid);
+
+                    const ep = j.getEndpoint(uid);
+                    if (!ep) return;
+
+                    endpoints.add(ep);
+
+                    ep.connections.forEach(conn => {
+                        if (connections.has(conn)) return;
+
+                        if (direction === 'upstream') {
+                            if (ep.isTarget) {
+                                connections.add(conn);
+                                const otherEp = conn.endpoints.find(e => e !== ep);
+                                if (otherEp) {
+                                    endpoints.add(otherEp);
+                                    const otherUid = otherEp.getUuid();
+                                    const targetUid = otherUid.replace('COL:S:', 'COL:T:');
+                                    dfs(targetUid);
+                                }
+                            }
+                        } else if (direction === 'downstream') {
+                            if (ep.isSource) {
+                                connections.add(conn);
+                                const otherEp = conn.endpoints.find(e => e !== ep);
+                                if (otherEp) {
+                                    endpoints.add(otherEp);
+                                    const otherUid = otherEp.getUuid();
+                                    const sourceUid = otherUid.replace('COL:T:', 'COL:S:');
+                                    dfs(sourceUid);
+                                }
+                            }
+                        }
+                    });
+                }
+
+                dfs(startUid);
+                return { connections, endpoints };
+            }
+
+            function clearFlowHighlight() {
+                if (selectedCol) {
+                    selectedCol.rowElement.classList.remove('selected');
+                    selectedCol = null;
+                }
+                activeFlowConns.forEach(conn => {
+                    if (conn && conn.removeClass) {
+                        conn.removeClass('flow-active');
+                    }
+                });
+                activeFlowConns.clear();
+
+                activeFlowEndpoints.forEach(ep => {
+                    if (ep && ep.removeClass) {
+                        ep.removeClass('flow-active');
+                    }
+                });
+                activeFlowEndpoints.clear();
+            }
+
+            function applyFlowHighlight(uidT, uidS, rowEl) {
+                clearFlowHighlight();
+
+                selectedCol = { uidT, uidS, rowElement: rowEl };
+                rowEl.classList.add('selected');
+
+                const upstream = traceLineage(uidT, 'upstream');
+                const downstream = traceLineage(uidS, 'downstream');
+
+                activeFlowConns = new Set([...upstream.connections, ...downstream.connections]);
+                activeFlowEndpoints = new Set([...upstream.endpoints, ...downstream.endpoints]);
+
+                activeFlowConns.forEach(conn => {
+                    if (conn && conn.addClass) {
+                        conn.addClass('flow-active');
+                    }
+                });
+
+                activeFlowEndpoints.forEach(ep => {
+                    if (ep && ep.addClass) {
+                        ep.addClass('flow-active');
+                    }
+                });
+            }
+
+            // ==== Parse meta (from -> to; nguồn trái, đích phải) ====
+            function parseMeta(obj) {
+                const idx = {}; (obj.FieldList || []).forEach((f, i) => idx[f.FieldName] = String(i));
+                const I = {
+                    FINAL_VIEW_NAME: idx.FINAL_VIEW_NAME, TABLE_FROM: idx.TABLE_FROM, TABLE_TO: idx.TABLE_TO,
+                    FIELD_FROM: idx.FIELD_FROM, FIELD_TO: idx.FIELD_TO, FIELD_TYPE: idx.FIELD_TYPE,
+                    EXPRESSION: idx.EXPRESSION
+                };
+                const tables = new Set(), cols = {}, relations = [], feedSet = new Set();
+                const exprByToCol = {}; // { [TABLE_TO]: { [FIELD_TO_UPPER]: expression } }
+                let finalView = null;
+                const addCol = (t, c) => { if (!t || !c) return; (cols[t] ??= new Set()).add(U(c)); };
+
+                for (const row of (obj.Data || [])) {
+                    const view = row?.[I.FINAL_VIEW_NAME];
+                    const from = row?.[I.TABLE_FROM];
+                    const to = row?.[I.TABLE_TO];
+                    const fcol = row?.[I.FIELD_FROM];
+                    const tcol = row?.[I.FIELD_TO];
+                    const typ = (row?.[I.FIELD_TYPE] || 'JOIN').toUpperCase();
+                    const expr = row?.[I.EXPRESSION];
+
+                    if (view && !finalView) finalView = view;
+                    [view, from, to].forEach(x => x && tables.add(x));
+                    addCol(from, fcol); addCol(to, tcol);
+
+                    relations.push({ from, to, type: typ, fromColumn: U(fcol), toColumn: U(tcol) });
+
+                    // Lưu expression cho target column
+                    if (to && tcol && expr) {
+                        (exprByToCol[to] ??= {})[U(tcol)] = expr;
+                    }
+
+                    // from feed -> view (đặt view ở phải)
+                    if (view && from) {
+                        const k = `${from}->${view}`;
+                        if (!feedSet.has(k)) { relations.push({ from: from, to: view, type: 'FEEDS_VIEW' }); feedSet.add(k); }
+                    }
+                }
+                return { tables: [...tables], relations, finalView, colsByTable: cols, exprByToCol };
+            }
+
+            // ==== Meta cache cột ====
+            const META = {};
+            const ensureMeta = t => { if (!META[t]) META[t] = { columns: [] }; };
+
+            function parseTableDisplayName(tableName) {
+                const m = String(tableName).match(/^(.*?)\s*\((.*?)\)\s*$/);
+
+                if (!m) {
+                    return {
+                        pureName: tableName,
+                        sourceInfo: null
+                    };
+                }
+
+                return {
+                    pureName: m[1].trim(),
+                    sourceInfo: m[2].trim()
+                };
+            }
+
+            // ==== Render table (width cố định, tiêu đề/columns ellipsis) ====
+            function renderTable(table, pos) {
+                ensureMeta(table);
+                const meta = META[table];
+                const el = document.createElement('div');
+                el.className = 'node'; el.id = `table_${table}`;
+                el.style.left = pos.x + 'px'; el.style.top = pos.y + 'px';
+                const parsedName = parseTableDisplayName(table);
+
+                el.innerHTML = `
+                    ${parsedName.sourceInfo ? `
+                        <div class="node-source">
+                            <span class="node-source-text">
+                                ${escapeHtml(parsedName.sourceInfo)}
+                            </span>
+                        </div>
+                    ` : ''}
+
+                    <div class="node-header" title="${table}">
+                        <div class="node-title"
+                            style="user-select: text; cursor: text;">
+                            ${escapeHtml(parsedName.pureName.toUpperCase())}
+                        </div>
+
+                        <button class="copy-btn"
+                            onclick="window.copyTextToClipboard(this, '${parsedName.pureName.toUpperCase()}')"
+                            style="padding: 2px 4px;
+                                background: transparent;
+                                border: 1px solid rgba(0,0,0,0.1);
+                                color: var(--text);">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round">
+
+                                <rect x="9" y="9"
+                                    width="13"
+                                    height="13"
+                                    rx="2"
+                                    ry="2"></rect>
+
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="node-body"></div>
+                `;
+                stage.appendChild(el);
+                j.draggable(el, { containment: true });
+
+                // Alt + double-click tiêu đề để mở rộng/thu node
+                el.querySelector('.node-header').addEventListener('dblclick', (e) => {
+                    if (e.altKey) el.classList.toggle('expand');
+                });
+
+                const body = el.querySelector('.node-body');
+                const header = el.querySelector('.node-header');
+                const KEY = String(table).toUpperCase();
+
+                j.addEndpoint(header, { anchor: 'Left', isTarget: true, uuid: `TBL:T:${KEY}`, maxConnections: -1 });
+                j.addEndpoint(header, { anchor: 'Right', isSource: true, uuid: `TBL:S:${KEY}`, maxConnections: -1 });
+
+                meta.columns.forEach(raw => {
+                    const base = U(raw);
+                    const expr = meta.exprByCol?.[base] || '';
+                    // Kiểm tra có transform thực sự không (expression khác với TABLE.COLUMN đơn giản)
+                    const isSimpleRef = !expr || expr === `${KEY}.${base}` || expr.split('.').length === 2 && !expr.includes(' ');
+                    const hasTransform = expr && !isSimpleRef;
+
+                    const row = document.createElement('div'); row.className = 'col';
+                    const left = document.createElement('div'); left.className = 'port target';
+                    
+                    const label = document.createElement('div'); label.className = 'col-name';
+                    label.style.display = 'flex'; label.style.alignItems = 'center'; label.style.gap = '4px';
+                    
+                    const labelText = document.createElement('span'); labelText.textContent = raw; labelText.title = raw;
+                    labelText.style.userSelect = 'text'; labelText.style.cursor = 'text'; labelText.style.overflow = 'hidden'; labelText.style.textOverflow = 'ellipsis';
+                    
+                    const copyCol = document.createElement('button');
+                    copyCol.className = 'copy-btn';
+                    copyCol.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+                    copyCol.style.padding = '2px 4px'; copyCol.style.background = 'transparent'; copyCol.style.border = 'none'; copyCol.style.color = 'var(--muted)';
+                    copyCol.onclick = (e) => { e.stopPropagation(); window.copyTextToClipboard(copyCol, raw); };
+                    
+                    label.appendChild(labelText);
+                    label.appendChild(copyCol);
+                    
+                    const right = document.createElement('div'); right.className = 'port source right';
+
+                    // Thêm icon ƒx cho cột có biến đổi phức tạp
+                    if (hasTransform) {
+                        const fx = document.createElement('span');
+                        fx.className = 'col-fx'; fx.textContent = 'ƒx';
+                        label.appendChild(fx);
+                    }
+
+                    row.appendChild(left); row.appendChild(label); row.appendChild(right); body.appendChild(row);
+
+                    const uidT = `COL:T:${KEY}:${base}`;
+                    const uidS = `COL:S:${KEY}:${base}`;
+                    ROW_BY_UUID[uidT] = row; ROW_BY_UUID[uidS] = row;
+
+                    j.addEndpoint(left, { anchor: 'Left', isTarget: true, uuid: uidT, maxConnections: -1 });
+                    j.addEndpoint(right, { anchor: 'Right', isSource: true, uuid: uidS, maxConnections: -1 });
+
+                    // Cache expression globally for safety
+                    const exprKey = `${KEY}:${base}`;
+                    if (expr) {
+                        window.EXPR_CACHE[exprKey] = expr;
+                    }
+
+                    const onEnter = (e) => {
+                        // Hiển thị expression tooltip khi hover
+                        if (expr) {
+                            let tipHtml = '';
+                            if (hasTransform) {
+                                tipHtml = `
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 12px; border-bottom: 1px dashed rgba(216, 180, 254, 0.3); padding-bottom: 6px;">
+                                        <span style="font-weight: 700; color: #5b21b6; font-size: 11px;">${escapeHtml(base)} (ƒx)</span>
+                                        <button class="copy-btn" onclick="window.copyTextToClipboard(this, window.EXPR_CACHE['${exprKey}'])">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                            Copy
+                                        </button>
+                                    </div>
+                                    <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; color: #0f172a; background: #f8fafc; padding: 8px; border-radius: 4px; border: 1px solid #e2e8f0; max-height: 180px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;">${escapeHtml(expr)}</div>
+                                `;
+                            } else {
+                                tipHtml = `
+                                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                                        <span style="font-size: 11px; font-weight: 500;"><strong style="color: #4338ca;">${escapeHtml(base)}</strong> &larr; ${escapeHtml(expr)}</span>
+                                        <button class="copy-btn" style="padding: 2px 6px;" onclick="window.copyTextToClipboard(this, window.EXPR_CACHE['${exprKey}'])">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                            Copy
+                                        </button>
+                                    </div>
+                                `;
+                            }
+                            if(hasTransform) {
+                                showTip(tipHtml, e.clientX, e.clientY);
+                            }
+                        }
+                        [j.getEndpoint(uidT), j.getEndpoint(uidS)].filter(Boolean).forEach(ep => {
+                            ep.connections.forEach(conn => {
+                                conn.addClass('hl'); conn.endpoints.forEach(e => e.addClass && e.addClass('hl')); activeConns.add(conn);
+                            });
+                        });
+                    };
+                    const onMove = e => moveTip(e.clientX, e.clientY);
+                    const onLeave = () => {
+                        activeConns.forEach(c => { c.removeClass && c.removeClass('hl'); c.endpoints.forEach(e => e.removeClass && e.removeClass('hl')); });
+                        activeConns.clear(); hideTip();
+                    };
+                    // Tooltip chỉ hiện khi click
+					row.addEventListener('click', (e) => {
+						if (e.target.closest('.copy-btn')) return;
+
+						// Toggle lineage highlight
+						if (selectedCol && selectedCol.rowElement === row) {
+							clearFlowHighlight();
+							hideTip();
+						} else {
+							applyFlowHighlight(uidT, uidS, row);
+
+							// Show tooltip nếu có transform
+							if (expr && hasTransform) {
+								let tipHtml = `
+									<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 12px; border-bottom: 1px dashed rgba(216, 180, 254, 0.3); padding-bottom: 6px;">
+										<span style="font-weight: 700; color: #5b21b6; font-size: 11px;">
+											${escapeHtml(base)} (ƒx)
+										</span>
+
+										<button class="copy-btn"
+											onclick="window.copyTextToClipboard(this, window.EXPR_CACHE['${exprKey}'])">
+											Copy
+										</button>
+									</div>
+
+									<div style="
+										font-family: ui-monospace;
+										font-size: 10px;
+										color: #0f172a;
+										background: rgba(0,0,0,.25);
+										padding: 8px;
+										border-radius: 4px;
+										max-height: 180px;
+										overflow-y: auto;
+										white-space: pre-wrap;
+										word-break: break-all;">
+										${escapeHtml(expr)}
+									</div>
+								`;
+
+								showTip(tipHtml, e.clientX, e.clientY);
+							} else {
+								hideTip();
+							}
+						}
+
+						e.stopPropagation();
+					});
+                });
+            }
+
+            // ==== Layout Sugiyama-lite (layering + barycentric) – tránh chồng node ====
+            function layoutSugiyama(parsed) {
+                const PADX = 40, PADY = 60;
+                const GAPX = NODE_W + 120; // khoảng cách cột theo width cố định
+                const GAPY = 60;
+
+                const estHeight = (t) => {
+                    const nCols = (parsed.colsByTable[t] || new Set()).size;
+                    const header = 44, rowH = 26, bodyPad = 12;
+                    const body = Math.min(320, Math.max(rowH * nCols + bodyPad * 2, rowH * 4 + bodyPad * 2));
+                    return header + body;
+                };
+
+                // Graph có hướng
+                const nodes = new Set(parsed.tables);
+                const adj = {}, parents = {};
+                for (const r of parsed.relations) {
+                    const u = r.from, v = r.to;
+                    if (!u || !v) continue;
+                    (adj[u] ??= []).push(v);
+                    (parents[v] ??= []).push(u);
+                    nodes.add(u); nodes.add(v);
+                }
+                nodes.forEach(n => { adj[n] ??= []; parents[n] ??= []; });
+
+                // Nguồn ở trái
+                let sources = [...nodes].filter(n => (parents[n].length === 0 && adj[n].length > 0));
+                if (sources.length === 0) {
+                    sources = parsed.finalView ? [...nodes].filter(n => n !== parsed.finalView) : [...nodes];
+                }
+
+                // Kahn topo + level[v] = max(level[u]+1)
+                const indeg = Object.fromEntries([...nodes].map(n => [n, parents[n].length]));
+                const q = [...sources];
+                const order = [];
+                const level = Object.fromEntries([...nodes].map(n => [n, 0]));
+                while (q.length) {
+                    const u = q.shift();
+                    order.push(u);
+                    for (const v of adj[u]) {
+                        level[v] = Math.max(level[v], level[u] + 1);
+                        indeg[v] -= 1;
+                        if (indeg[v] === 0) q.push(v);
+                    }
+                }
+                if (order.length < nodes.size) [...nodes].forEach(n => { if (!order.includes(n)) order.push(n); });
+
+                // Ép finalView sang phải
+                let maxL = Math.max(...Object.values(level));
+                if (parsed.finalView) { level[parsed.finalView] = maxL + 1; maxL = level[parsed.finalView]; }
+
+                // Nhóm theo level
+                const groups = {};[...nodes].forEach(n => (groups[level[n]] ??= []).push(n));
+
+                // Barycentric ordering
+                function sortByNeighbors(curr, neighborList) {
+                    const idx = Object.fromEntries(neighborList.map((n, i) => [n, i]));
+                    groups[curr].sort((a, b) => {
+                        const pa = (parents[a] || []), pb = (parents[b] || []);
+                        const aa = pa.length ? pa.reduce((s, p) => s + (idx[p] ?? 0), 0) / pa.length : 0;
+                        const bb = pb.length ? pb.reduce((s, p) => s + (idx[p] ?? 0), 0) / pb.length : 0;
+                        return aa - bb;
+                    });
+                }
+                function sortByChildren(curr, neighborList) {
+                    const idx = Object.fromEntries(neighborList.map((n, i) => [n, i]));
+                    groups[curr].sort((a, b) => {
+                        const ca = (adj[a] || []), cb = (adj[b] || []);
+                        const aa = ca.length ? ca.reduce((s, c) => s + (idx[c] ?? 0), 0) / ca.length : 0;
+                        const bb = cb.length ? cb.reduce((s, c) => s + (idx[c] ?? 0), 0) / cb.length : 0;
+                        return aa - bb;
+                    });
+                }
+                for (let pass = 0; pass < 2; pass++) {
+                    for (let l = 1; l <= maxL; l++) sortByNeighbors(l, groups[l - 1] || []);
+                    for (let l = maxL - 1; l >= 0; l--) sortByChildren(l, groups[l + 1] || []);
+                }
+
+                // Tính toạ độ – không chồng dọc
+                const pos = {};
+                for (let l = 0; l <= maxL; l++) {
+                    let y = PADY;
+                    const x = PADX + l * GAPX;
+                    (groups[l] || []).forEach(n => { pos[n] = { x, y }; y += estHeight(n) + GAPY; });
+                }
+
+                // Render
+                Object.keys(pos)
+                    .sort((a, b) => (level[a] - level[b]) || (pos[a].y - pos[b].y))
+                    .forEach(n => renderTable(n, pos[n]));
+
+                // Stage size theo node-width
+                const maxRight = Math.max(...Object.values(pos).map(p => p.x + NODE_W));
+                const maxBottom = Math.max(...Object.values(pos).map(p => p.y));
+                stage.style.minWidth = Math.max(1000, maxRight + 500) + 'px';
+                stage.style.minHeight = Math.max(700, maxBottom + 500) + 'px';
+            }
+
+            // ==== Kết nối quan hệ (Bezier + jitter nhẹ) ====
+            function connectAll(relations) {
+                relations.forEach(r => {
+                    if (!r.from || !r.to) return;
+                    const FT = r.from.toUpperCase(), TT = r.to.toUpperCase();
+                    const srcId = r.fromColumn ? `COL:S:${FT}:${r.fromColumn}` : `TBL:S:${FT}`;
+                    const tgtId = r.toColumn ? `COL:T:${TT}:${r.toColumn}` : `TBL:T:${TT}`;
+                    const src = j.getEndpoint(srcId), tgt = j.getEndpoint(tgtId);
+                    if (!src || !tgt) return;
+
+                    const conn = j.connect({
+                        source: src,
+                        target: tgt,
+                        anchors: ['Right', 'Left'],
+                        overlays: [[
+                            "Arrow",
+                            {
+                                location: 1,
+                                width: 16,
+                                length: 16,
+                                foldback: 0.9,
+                                cssClass: "fixed-arrow",
+                                paintStyle: {
+                                    fill: "#2563eb",
+                                    stroke: "#2563eb",
+                                    strokeWidth: 1
+                                }
+                            }
+                        ]]
+                    });
+
+                    // jitter để các line song song không đè lên nhau
+                    if (r.fromColumn && r.toColumn) {
+                        const seed = (r.fromColumn.charCodeAt(0) + r.toColumn.charCodeAt(0)) % 11 - 5; // -5..+5
+                        conn.setConnector(["Bezier", { curviness: BASE_CURVINESS + seed }]);
+                    }
+
+                    // Hiển thị quan hệ khi hover (bật/tắt ở đây)
+                    const SHOW_REL_ON_HOVER = false; // đổi true nếu muốn hiện tooltip + highlight
+                    const tip = (r.fromColumn && r.toColumn)
+                        ? `${r.type || 'JOIN'}: ${r.fromColumn} = ${r.toColumn}`
+                        : (r.type === 'FEEDS_VIEW' ? 'feeds' : (r.type || 'JOIN'));
+
+                    if (SHOW_REL_ON_HOVER && r.fromColumn && r.toColumn) {
+                        const srcRow = ROW_BY_UUID[srcId];
+                        const tgtRow = ROW_BY_UUID[tgtId];
+                        conn.bind('mouseover', (c, e) => {
+                            if (srcRow) srcRow.classList.add('hl');
+                            if (tgtRow) tgtRow.classList.add('hl');
+                            conn.addClass('hl'); conn.endpoints.forEach(ep => ep.addClass && ep.addClass('hl'));
+                            showTip(tip, e.clientX, e.clientY);
+                        });
+                        conn.bind('mousemove', (c, e) => moveTip(e.clientX, e.clientY));
+                        conn.bind('mouseout', () => {
+                            if (srcRow) srcRow.classList.remove('hl'); if (tgtRow) tgtRow.classList.remove('hl');
+                            conn.removeClass && conn.removeClass('hl'); conn.endpoints.forEach(ep => ep.removeClass && ep.removeClass('hl'));
+                            hideTip();
+                        });
+                    }
+                });
+            }
+
+            // ==== Build + Zoom ====
+            function build(metaObj) {
+                clearFlowHighlight();
+                window.EXPR_CACHE = {};
+                metaObj.tables.forEach(t => {
+                    ensureMeta(t);
+                    META[t].columns = [...(metaObj.colsByTable[t] || [])].sort((a,b) => String(a).localeCompare(String(b)));
+                    META[t].exprByCol = metaObj.exprByToCol?.[t] || {};
+                });
+
+                stage.innerHTML = '';
+                for (const k in ROW_BY_UUID) delete ROW_BY_UUID[k];
+                j.deleteEveryEndpoint();
+
+                layoutSugiyama(metaObj);
+                connectAll(metaObj.relations);
+                ZoomToFit();
+            }
+
+            //TuanBA~NewZoomMechanism~BEGIN
+            // let currentScale = 1;
+            // const applyZoom = () => { stage.style.transform = `scale(${currentScale})`; };
+
+            function ZoomToFit() {
+                const nodes = [...stage.querySelectorAll('.node')];
+                if (!nodes.length) return;
+                const bounds = nodes.reduce((b, el) => {
+                    const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+                    b.minX = Math.min(b.minX, x); b.minY = Math.min(b.minY, y);
+                    b.maxX = Math.max(b.maxX, x + w); b.maxY = Math.max(b.maxY, y + h);
+                    return b;
+                }, { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity });
+                const margin = 80;
+                const width = Math.max(1, bounds.maxX - bounds.minX);
+                const height = Math.max(1, bounds.maxY - bounds.minY);
+                const scaleX = (canvas.clientWidth - margin) / width;
+                const scaleY = (canvas.clientHeight - margin) / height;
+                currentScale = Math.min(1, scaleX, scaleY);
+                applyZoom();
+                canvas.scrollTo(Math.max(0, bounds.minX * currentScale - margin / 2),
+                    Math.max(0, bounds.minY * currentScale - margin / 2));
+            }
+
+            // Buttons
+            // document.getElementById('btnZoomIn').onclick = () => { currentScale = Math.min(2, currentScale + 0.1); applyZoom(); };
+            // document.getElementById('btnZoomOut').onclick = () => { currentScale = Math.max(0.5, currentScale - 0.1); applyZoom(); };
+            // document.getElementById('btnZoomReset').onclick = () => ZoomToFit();
+            // document.getElementById('btnLayout').onclick = () => {
+            //     try { const parsed = parseMeta(JSON.parse(window.__META_IN__ || '{}')); build(parsed); }
+            //     catch (e) { console.error(e); }
+            // };
+
+            // // // Initial render
+            // try { const parsed = parseMeta(JSON.parse(window.__META_IN__ || '{}')); build(parsed); }
+            // catch (e) { console.error('Lineage parse error:', e); }
+
+            // window.parseMeta = parseMeta;
+            // window.build = build;
+            // window.ZoomToFit = ZoomToFit;
+            // ===== Zoom, wheel zoom-to-cursor & re-layout =====
+            // Thienlv ~add zoom wheel~20250816~start
+            //const canvas = document.getElementById('canvas');
+            let currentScale = 1;
+
+            const MIN_ZOOM = 0.4;
+            const MAX_ZOOM = 3;
+            const STEP     = 0.10;      // nút +/- mỗi lần
+            const WHEEL_K  = 0.0015;    // độ nhạy con lăn (trackpad/wheel)
+
+            function applyZoom() {
+                stage.style.transform = `scale(${currentScale})`;
+            }
+
+            // Zoom giữ nguyên điểm dưới con trỏ
+            function zoomAtPointer(clientX, clientY, newScale) {
+                const rect = canvas.getBoundingClientRect();
+                const prev = currentScale;
+
+                // Toạ độ nội dung (content coords) trỏ tới trước khi zoom
+                const contentX = (canvas.scrollLeft + (clientX - rect.left)) / prev;
+                const contentY = (canvas.scrollTop  + (clientY - rect.top )) / prev;
+
+                currentScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newScale));
+                applyZoom();
+
+                // Sau khi đổi scale, giữ điểm content đó nằm đúng dưới con trỏ
+                canvas.scrollLeft = contentX * currentScale - (clientX - rect.left);
+                canvas.scrollTop  = contentY * currentScale - (clientY - rect.top);
+            }
+
+            // Zoom vào giữa khung nhìn (dùng cho nút bấm)
+            function zoomAtViewportCenter(newScale) {
+                const rect = canvas.getBoundingClientRect();
+                const cx = rect.left + rect.width  / 2;
+                const cy = rect.top  + rect.height / 2;
+                zoomAtPointer(cx, cy, newScale);
+            }
+
+            // Nút bấm
+            document.getElementById('btnZoomIn').onclick  = () => zoomAtViewportCenter(currentScale + STEP);
+            document.getElementById('btnZoomOut').onclick = () => zoomAtViewportCenter(currentScale - STEP);
+            // document.getElementById('btnZoomReset').onclick = () => {
+            //   currentScale = 1; applyZoom();
+            // };
+            // fix zoom left
+            document.getElementById('btnZoomReset').onclick = () => {
+            currentScale = 1;
+            applyZoom();
+            // đưa viewport về góc trên-trái
+            const canvas = document.getElementById('canvas'); // (bạn đã có biến canvas ở trên, có thể dùng lại)
+            canvas.scrollLeft = 0;
+            canvas.scrollTop  = 0;
+            };
+            // fix zoom left~end
+
+            // Auto Layout (giữ như cũ)
+            document.getElementById('btnLayout').onclick = () => {
+                //const key = getKeyFromHash();
+                //const meta = readPayloadByKey(key) || { FieldList:[], Data:[] };
+                stage.innerHTML=''; for(const k in ROW_BY_UUID) delete ROW_BY_UUID[k];
+                if (j.deleteEveryEndpoint) j.deleteEveryEndpoint();
+                try { const parsed = parseMeta(JSON.parse(window.__META_IN__ || '{}')); build(parsed); }
+                catch (e) { console.error('Lineage parse error:', e); }
+                //try { const parsed = parseMeta(meta); build(parsed); } catch(e){ console.error('ERD parse error:', e); }
+            };
+
+            // Con lăn chuột: ZOOM-TO-CURSOR
+            canvas.addEventListener('wheel', (e) => {
+                // Nếu muốn “chỉ zoom khi giữ Ctrl”, bỏ comment dòng dưới:
+                // if (!e.ctrlKey) return;  // giữ Ctrl để zoom, thả để cuộn
+
+                e.preventDefault(); // chặn cuộn mặc định để thay bằng zoom
+                const factor = Math.exp(-e.deltaY * WHEEL_K);         // mượt cho trackpad/wheel
+                const targetScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, currentScale * factor));
+                zoomAtPointer(e.clientX, e.clientY, targetScale);
+            }, { passive: false });
+            // Thienlv ~add zoom wheel~20250816~end
+            // thienlv ~add grab gesture~20250816~start
+                // ===== Drag-to-pan (như Figma) =====
+            const panState = {
+                isPanning: false,
+                startX: 0,
+                startY: 0,
+                startScrollLeft: 0,
+                startScrollTop: 0,
+                spaceDown: false,   // bật nếu muốn hỗ trợ "giữ Space để pan ở mọi nơi"
+            };
+
+            // (tuỳ chọn) bật pan khi giữ Space
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') { panState.spaceDown = true; e.preventDefault(); }
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') { panState.spaceDown = false; }
+            });
+
+            function inNode(el) {
+                return !!(el && el.closest && el.closest('.node'));
+            }
+
+            function tryStartPan(e) {
+                // Chuột giữa: pan ở mọi chỗ
+                if (e.button === 1) return true;
+
+                // Chuột trái:
+                // - nếu giữ Space => pan (kể cả trên node)
+                // - nếu KHÔNG giữ Space => chỉ pan khi click vùng trống (không phải .node)
+                if (e.button === 0) {
+                if (panState.spaceDown) return true;
+                if (!inNode(e.target)) return true;
+                }
+                return false;
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (!tryStartPan(e)) return;
+
+                e.preventDefault();
+                panState.isPanning = true;
+
+                const rect = canvas.getBoundingClientRect();
+                panState.startX = e.clientX - rect.left;
+                panState.startY = e.clientY - rect.top;
+                panState.startScrollLeft = canvas.scrollLeft;
+                panState.startScrollTop  = canvas.scrollTop;
+
+                // đổi con trỏ & chặn text selection
+                document.body.classList.add('grabbing');
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!panState.isPanning) return;
+
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                const dx = x - panState.startX;
+                const dy = y - panState.startY;
+
+                // dịch scroll ngược chiều kéo
+                canvas.scrollLeft = panState.startScrollLeft - dx;
+                canvas.scrollTop  = panState.startScrollTop  - dy;
+            });
+
+            function stopPan() {
+                if (!panState.isPanning) return;
+                panState.isPanning = false;
+                document.body.classList.remove('grabbing');
+            }
+
+            window.addEventListener('mouseup', stopPan);
+            canvas.addEventListener('mouseleave', stopPan);
+
+            // (tuỳ chọn) touch pan đơn giản trên vùng trống
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return; // không xử lý đa điểm ở đây
+                const t = e.touches[0];
+                if (inNode(e.target) && !panState.spaceDown) return;
+
+                const rect = canvas.getBoundingClientRect();
+                panState.isPanning = true;
+                panState.startX = t.clientX - rect.left;
+                panState.startY = t.clientY - rect.top;
+                panState.startScrollLeft = canvas.scrollLeft;
+                panState.startScrollTop  = canvas.scrollTop;
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (!panState.isPanning || e.touches.length !== 1) return;
+                const t = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                const x = t.clientX - rect.left;
+                const y = t.clientY - rect.top;
+
+                const dx = x - panState.startX;
+                const dy = y - panState.startY;
+
+                canvas.scrollLeft = panState.startScrollLeft - dx;
+                canvas.scrollTop  = panState.startScrollTop  - dy;
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', () => { panState.isPanning = false; });
+            //thienlv~add drag gesture~20250816~end
+
+            // Clear flow highlight when clicking on empty canvas space
+            canvas.addEventListener('click', (e) => {
+                if (!e.target.closest('.col') && !e.target.closest('#tt')) {
+                    clearFlowHighlight();
+                }
+            });
+
+            //==== Khởi động (bao gồm F5) ====
+            // try{
+            //     //const key  = getKeyFromHash();
+            //     //const meta = readPayloadByKey(key) || { FieldList:[], Data:[] };
+            //     const parsed = parseMeta(JSON.parse(window.__META_IN__ || '{}')); 
+            //     build(parsed);
+            // }catch(e){ console.error('ERD parse error:', e); }
+
+            // Cho phép đổi hash thủ công/back-forward (tuỳ chọn)
+            // window.addEventListener('hashchange', ()=>{
+            //     // const key  = getKeyFromHash();
+            //     // const meta = readPayloadByKey(key) || { FieldList:[], Data:[] };
+            //     try {
+            //     stage.innerHTML=''; for(const k in ROW_BY_UUID) delete ROW_BY_UUID[k];
+            //     if (j.deleteEveryEndpoint) j.deleteEveryEndpoint();
+            //     const parsed = parseMeta(JSON.parse(window.__META_IN__ || '{}'));
+            //     build(parsed);
+            //     } catch (e) { console.error('ERD parse error:', e); }
+            // });
+            //TuanBA~NewZoomMechanism~END
+            
+
+        // Báo cho trang cha là iframe đã sẵn sàng
+        window.addEventListener('DOMContentLoaded', () => {
+            try { window.parent.postMessage({ type: 'ERD_READY' }, location.origin); } catch (e) { }
+        });
+
+        // Nhận metaObj từ parent và render
+        window.addEventListener('message', (evt) => {
+            if (evt.origin !== location.origin) return;
+            const msg = evt.data || {};
+            if (msg.type === 'META_IN' && msg.payload) {
+                try {
+                    window.__META_IN__ = JSON.stringify(msg.payload);
+                    // console.log(msg.payload)
+                    // console.log(window.__META_IN__)
+                    const parsed = parseMeta(JSON.parse(window.__META_IN__));
+                    build(parsed);
+                    if (typeof ZoomToFit === 'function') ZoomToFit();
+                } catch (e) {
+                    console.error('Render ERD error:', e);
+                }
+            }
+        });
+        })();
+
+	(function () {
+  // Lấy object từ window.__META_IN__ (có thể là string JSON hoặc object)
+  function getMetaObj() {
+    const raw = window.__META_IN__;
+    try {
+      if (typeof raw === 'string' && raw.trim()) return JSON.parse(raw);
+      if (typeof raw === 'object' && raw) return raw;
+    } catch (e) { console.error('Parse __META_IN__ error:', e); }
+    return { FieldList: [], Data: [] };
+  }
+
+  // Gom các cặp (Table, Column) theo yêu cầu
+  function collectTableColumnPairs(meta) {
+    const idx = {};
+    (meta.FieldList || []).forEach((f, i) => { idx[f.FieldName] = String(i); });
+
+    const iFROM_T = idx.TABLE_FROM ?? '0';
+    const iTO_T   = idx.TABLE_TO   ?? '1';
+    const iFROM_C = idx.FIELD_FROM ?? '2';
+    const iTO_C   = idx.FIELD_TO   ?? '3';
+
+    const out = [];
+    for (const row of (meta.Data || [])) {
+      const t1 = row?.[iFROM_T], c1 = row?.[iFROM_C];
+      const t2 = row?.[iTO_T],   c2 = row?.[iTO_C];
+      if (t1 && c1) out.push({ Table: String(t1), Column: String(c1) });
+      if (t2 && c2) out.push({ Table: String(t2), Column: String(c2) });
+    }
+    // Nếu muốn loại trùng, bật block dưới:
+    // const seen = new Set(); return out.filter(r => {
+    //   const k = r.Table + '|' + r.Column; if (seen.has(k)) return false; seen.add(k); return true;
+    // });
+    return out;
+  }
+
+  // Escape CSV cell
+  function csvCell(v) {
+    const s = String(v ?? '');
+    const needQuote = /[",\r\n]/.test(s);
+    return needQuote ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  // Xuất CSV với BOM để Excel nhận Unicode
+  function downloadCSV(rows, filename = 'table_column_mapping.csv') {
+    const header = 'Table,Column';
+    const lines = rows.map(r => csvCell(r.Table) + ',' + csvCell(r.Column));
+    const csv = '\uFEFF' + [header, ...lines].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+
+  // Nếu có SheetJS (XLSX) thì ưu tiên xuất .xlsx, còn không tự động fallback CSV
+  function tryExportXLSX(rows, filename = 'table_column_mapping.xlsx') {
+    if (!window.XLSX) return false;
+    try {
+      const wsData = [['Table', 'Column'], ...rows.map(r => [r.Table, r.Column])];
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Mapping');
+      XLSX.writeFile(wb, filename);
+      return true;
+    } catch (e) {
+      console.warn('Export XLSX failed, fallback CSV.', e);
+      return false;
+    }
+  }
+
+  // Gắn sự kiện nút Export
+  const btnExport = document.getElementById('export-excel');
+  if (btnExport) {
+    btnExport.addEventListener('click', () => {
+      try {
+        const meta = getMetaObj();
+        const rows = collectTableColumnPairs(meta);
+        if (!rows.length) {
+          alert('Không có dữ liệu để xuất.');
+          return;
+        }
+        // Thử .xlsx nếu có SheetJS, nếu không thì CSV
+        if (!tryExportXLSX(rows)) {
+          const fname = 'table_column_mapping_' + new Date().toISOString().slice(0,10) + '.csv';
+          downloadCSV(rows, fname);
+        }
+      } catch (e) {
+        console.error('Export error:', e);
+        alert('Xuất thất bại. Kiểm tra console để biết chi tiết.');
+      }
+    });
+  }
+})();
+    </script>
+</body>
+
+</html>

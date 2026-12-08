@@ -1,0 +1,51 @@
+circle.node {
+
+  cursor: pointer;
+
+  stroke: #34495e;
+
+  stroke-width: 2px;
+
+  box-sizing: border-box;
+
+  stroke-location: inside;
+
+}
+
+.node {
+  cursor: pointer;
+
+  circle{
+    stroke: #34495e;
+    stroke-width: 2px;
+    box-sizing: border-box;
+    stroke-location: inside;
+  }
+
+  text {
+    font-size: 11px;
+  }
+}
+
+line.link {
+  fill: none;
+  stroke: #bbb;
+  stroke-width: 1.5px;
+}
+
+
+.links line {
+    stroke: #999;
+    stroke-opacity: 0.6;
+}
+
+.joints line {
+    stroke: #123;
+    stroke-opacity: 0.6;
+}
+
+text {
+    font-size: 8px;
+    font-weight: bold;
+    -webkit-font-smoothing: antialiased;
+}

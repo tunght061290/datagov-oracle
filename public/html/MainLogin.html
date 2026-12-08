@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 20261125b: Zero-FOUC Dark Mode + boot curtain on F5 session restore & hide legacy tree/table chrome -->
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("dg_theme") === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+        if (localStorage.getItem("sessionId")) {
+          document.documentElement.classList.add("dg-restoring");
+        }
+        if (localStorage.getItem("dgWsNavMini") === "1") {
+          document.documentElement.classList.add("dg-boot-mini");
+        }
+      } catch (e) { }
+    })();
+  </script>
+  <style id="dgBootCss">
+    html.dg-restoring,
+    html.dg-restoring body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden !important;
+      background: #f5f7fa !important;
+    }
+
+    html.dark.dg-restoring,
+    html.dark.dg-restoring body {
+      background: #0b1120 !important;
+    }
+
+    html.dg-restoring .dg-login-brand,
+    html.dg-restoring .myPageLogin,
+    html.dg-restoring #divUploadDialog,
+    html.dg-restoring #sidebar,
+    html.dg-restoring #dgRail,
+    html.dg-restoring #dgHomeView,
+    html.dg-restoring #MainTabs001,
+    html.dg-restoring #divReportPanel001,
+    html.dg-restoring #divTablePanel001,
+    html.dg-restoring .header-custom,
+    html.dg-restoring .wrapper {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    html.dg-restoring::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 99998;
+      background: #f5f7fa;
+    }
+
+    html.dark.dg-restoring::before {
+      background: #0b1120;
+    }
+
+    html.dg-restoring::after {
+      content: "";
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      z-index: 99999;
+      width: 34px;
+      height: 34px;
+      margin: -17px 0 0 -17px;
+      border-radius: 50%;
+      border: 3px solid #dbe6f5;
+      border-top-color: #0b5fae;
+      animation: dgBootSpin .7s linear infinite;
+    }
+
+    html.dark.dg-restoring::after {
+      border-color: #1e293b;
+      border-top-color: #3b82f6;
+    }
+
+    @keyframes dgBootSpin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Eradicate legacy sidebar tree & legacy table flash whenever workspace owns the shell */
+    html:not(.dg-legacy-mode) #sidebar,
+    html:not(.dg-legacy-mode) #dgRail,
+    html:not(.dg-legacy-mode) #dgHomeView,
+    html:not(.dg-legacy-mode) #divReportPanel001,
+    html:not(.dg-legacy-mode) #divTablePanel001,
+    html:not(.dg-legacy-mode) #MainTabs001 {
+      display: none !important;
+    }
+  </style>
+
+  <link href="./css/codemirror.min.css" rel="stylesheet">
+  <link href="./css/monokai.min.css" rel="stylesheet">
+  <link href="./css/show-hint.min.css" rel="stylesheet">
+
+  <link href="./css/Treant.css" rel="stylesheet">
+  <link href="./css/main/RealizeLogin.css?v=20261201perf2" rel="stylesheet">
+  <link href="./css/main/d3node.css?v=20261201perf2" rel="stylesheet">
+  <link href="./css/main/RealizeSidebar.css?v=20261201perf2" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/bstreeview.min.css">
+  <link rel="stylesheet" href="./css/jquery.mCustomScrollbar.min.css">
+  <link rel="stylesheet" href="./css/fontawesome.css">
+  <link href="./css/jquery-ui.css" rel="stylesheet">
+  <link href="./css/semantic.css" rel="stylesheet">
+  <link href="./css/bootstrap.min2.css" rel="stylesheet">
+
+  <link href="./css/tabulator.css" rel="stylesheet">
+  <link href="./css/tabulator_semanticui.css" rel="stylesheet">
+  <!-- 20261120: duplicate tabulator.css removed -->
+  <link href="./css/bala.DualSelectList.css" rel="stylesheet">
+  <link href="./css/ui-toggle.css" rel="stylesheet">
+  <link href="./css/query-builder.default.css" rel="stylesheet">
+
+  <!-- hieuld - start change - 20220912-->
+  <link href="./css/style.css?v=20261201perf2" rel="stylesheet">
+  <link href="./css/remixicon.css" rel="stylesheet">
+  <!-- hieuld - end change - 20220912-->
+  <!-- TuanBA~VNPT~BEGIN-->
+  <link rel="icon" type="image/svg" href="../img/VNPT_Logo.svg">
+  <!-- TuanBA~VNPT~END-->
+
+  <link rel="stylesheet" href="./css/styleLP.css?v=20261201perf2">
+  <script src="./js/scrollreveal.min.js"></script>
+
+  <script src="./js/jquery-3.7.1.min.js"></script><!-- 20261120: was jquery-1.12.4 (XSS CVE-2020-11022/11023) -->
+  <script src="./js/jquery-migrate-3.5.2.min.js"></script><!-- restores APIs removed in 3.x, logs JQMIGRATE warnings -->
+  <script src="./js/raphael.js"></script>
+  <script src="./js/Treant.js"></script>
+  <script src="./js/jspdf.umd.min.js"></script>
+  <script src="./js/jspdf.plugin.autotable.js"></script>
+  <script src="./js/xlsx.full.min.js"></script>
+  <script src="./js/bala.DualSelectList.jquery.js"></script>
+  <script src="./js/jquery.toggler.js"></script>
+  <script src="./js/query-builder.standalone.js"></script>
+
+  <script src="./js/d3.v4.min.js"></script>
+  <script src="./js/jquery-ui-1.14.2.min.js"></script>
+  <!-- 20261120: was jquery-ui 1.12.1 (XSS CVE-2021-41182/41183/41184, CVE-2022-31160) -->
+  <script src="./js/socket.io.min.js"></script>
+  <script src="./js/bstreeview.min.js"></script>
+
+  <!-- hieuld - start change - 20220912-->
+  <script src="./js/main/common.js?v=20261201perf2"></script>
+  <!-- hieuld - end change - 20220912-->
+  <script src="./js/main/RealizeStandard001.js?v=20261201perf2"></script>
+  <script src="./js/main/data001.js?v=20261201perf2"></script>
+  <script src="./js/main/nodepie.js?v=20261201perf2"></script>
+  <script src="./js/main/main001.js?v=20261201perf2"></script>
+  <script src="./js/popper.min.js"></script>
+  <script src="./js/bootstrap-4.6.2.min.js"></script><!-- 20261120: was bootstrap 4.5.2 JS (last 4.x release) -->
+  <!--TuanBA~VNPT~TabulatorChangeToLuxon.jsInsteadOfMoment.js~20251103~BEGIN-->
+  <script src="./js/luxon.js"></script>
+  <!--TuanBA~VNPT~TabulatorChangeToLuxon.jsInsteadOfMoment.js~20251103~END-->
+  <script src="./js/tabulator.js"></script>
+
+  <script src="./js/main/mainchat.js?v=20261201perf2"></script>
+
+  <!-- lync~20250828~AddGenFileUploadParam~BEGIN -->
+  <script src="./js/main/parse_sql.js?v=20261201perf2"></script>
+  <!-- lync~20250828~AddGenFileUploadParam~END -->
+
+  <script src="./js/fontawesome.js"></script>
+  <script src="./js/solid.js"></script>
+  <!-- 20261120: plotly.min.js (3.6 MB) is lazy-loaded after login by dg-app-shell.js so Login loads fast -->
+  <!-- 20261120: duplicate xlsx.full.min.js removed (935 KB, already loaded at the top) -->
+  <script src="./js/jquery.mCustomScrollbar.concat.min.js"></script>
+  <script src="./js/chart.min.js"></script>
+  <script src="./js/bootstrap-select.min.js"></script>
+  <!-- 20261120: duplicate bootstrap-select.min.js removed (loaded above) -->
+  <script src="./js/format.js"></script>
+  <link rel="stylesheet" href="./css/toastr.min.css">
+  <script src="./js/toastr.min.js"></script>
+
+  <!-- NGUYENLT~Change Password~BEGIN -->
+  <script src="./js/main/changePassword.js?v=20261125e"></script>
+  <!-- NGUYENLT~Change Password~END -->
+  <script src="./js/sql-formatter.min.js"></script>
+
+  <style>
+    button:disabled {
+      background-color: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .my-page2 {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: cover;
+    }
+
+    .text-white {
+      --bs-text-opacity: 1;
+      color: rgba(var(--bs-white-rgb), var(--bs-text-opacity)) !important;
+    }
+  </style>
+
+  <title>VNPT DataGov — Nền tảng Quản trị Dữ liệu</title>
+  <!-- 20261120: DataGov Unified Design System v2, loaded last on purpose (styles both Login and post-login MainTable) -->
+  <link href="./css/datagov-theme.css?v=20261127ui1" rel="stylesheet">
+  <link href="./css/datagov-governance.css?v=20261125e" rel="stylesheet"><!-- 20261120: governance UI -->
+  <link href="./css/dg-workspace.css?v=20261128ui2" rel="stylesheet"><!-- 20261120: workspace UI -->
+  <link href="./css/dg-ws-ext.css?v=20261128ui1" rel="stylesheet"><!-- 20261125: workspace v4 pages -->
+</head>
+
+<body class="dg-login-body">
+  <!-- 20261120: Enterprise Split-Canvas brand panel (replaced automatically by MainTable after login) -->
+  <div class="dg-login-brand" aria-hidden="true">
+    <svg class="dg-lineage" viewBox="0 0 640 640" fill="none">
+      <defs>
+        <pattern id="dg-dot-pat" width="28" height="28" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.2" fill="#ffffff" />
+        </pattern>
+      </defs>
+      <rect width="640" height="640" fill="url(#dg-dot-pat)" opacity="0.5" />
+      <path d="M70 180 C180 180 180 280 290 280 C400 280 410 210 530 210" stroke="#7dd3fc" stroke-width="2.5"
+        stroke-dasharray="6 6" />
+      <path d="M90 390 C210 390 210 280 290 280 C400 280 420 380 540 380" stroke="#5eead4" stroke-width="2.5" />
+      <rect x="40" y="155" width="90" height="48" rx="10" stroke="#ffffff" stroke-width="2" />
+      <rect x="55" y="366" width="95" height="48" rx="10" stroke="#ffffff" stroke-width="2" />
+      <rect x="245" y="254" width="110" height="52" rx="10" fill="rgba(255,255,255,0.12)" stroke="#ffffff"
+        stroke-width="2" />
+      <rect x="490" y="185" width="105" height="48" rx="10" stroke="#7dd3fc" stroke-width="2" />
+      <rect x="495" y="356" width="105" height="48" rx="10" stroke="#5eead4" stroke-width="2" />
+    </svg>
+
+    <div class="dg-brand-top">
+      <div class="dg-brand-mark">DG</div>
+      <div>
+        <div class="dg-brand-name">VNPT DATAGOV</div>
+        <div class="dg-brand-sub">Nền tảng Quản trị &amp; Khai thác Dữ liệu</div>
+      </div>
+    </div>
+
+    <div class="dg-brand-hero">
+      <div class="dg-brand-pill">
+        <span class="dg-live-dot"></span>
+        Nền tảng Quản trị &amp; Khai thác Dữ liệu Tập trung
+      </div>
+      <h2>Một không gian duy nhất cho Danh mục, SQL &amp; Vận hành dữ liệu.</h2>
+      <p>Tra cứu danh mục dữ liệu, phân quyền minh bạch, xây dựng &amp; chạy báo cáo SQL và theo dõi nguồn gốc dữ liệu
+        trên cùng một nền tảng thống nhất.</p>
+
+      <div class="dg-brand-cards">
+        <div class="dg-brand-card">
+          <strong>Danh mục &amp; Phê duyệt</strong>
+          <span>Tìm kiếm tức thì, đề xuất thay đổi và phê duyệt rõ ràng</span>
+        </div>
+        <div class="dg-brand-card">
+          <strong>Biến đổi dữ liệu</strong>
+          <span>Soạn thảo, chạy thử và nạp dữ liệu báo cáo nhanh chóng</span>
+        </div>
+        <div class="dg-brand-card">
+          <strong>Chất lượng &amp; Giám sát</strong>
+          <span>Kiểm tra chất lượng, bảo mật dữ liệu và theo dõi tiến trình 24/7</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="dg-foot">
+      <span>VNPT COE Big Data · DataGov</span>
+      <span class="dg-foot-status"><span class="dg-live-dot"></span>Hệ thống sẵn sàng</span>
+    </div>
+  </div>
+
+  <div class="page my-page2 myPageLogin">
+    <div class="container col-12 mybox001">
+      <div class="row" style="min-height: 100vh">
+        <div class="uf-form-signin">
+          <div class="col-12" onkeydown="fnOnEnter(event)">
+            <div class="dg-auth-head">
+              <img src="../img/vnpt.png" alt="VNPT" class="dg-auth-logo">
+              <h1 class="h4">Đăng nhập hệ thống</h1>
+              <p class="dg-auth-sub">Sử dụng tài khoản DataGov nội bộ hoặc xác thực tập trung VNPT SSO.</p>
+            </div>
+            <!--TuanBA~VNPT~SSO~20250723~BEGIN-->
+            <form class="dg-auth-form" onsubmit="return false;">
+              <div class="dg-field-group">
+                <label for="inpUser" class="dg-field-label">Tên đăng nhập</label>
+                <div class="input-group uf-input-group">
+                  <span class="input-group-text ri-user-3-fill"></span>
+                  <input autofocus id="inpUser" type="text" class="form-control" placeholder="Nhập tên đăng nhập"
+                    autocomplete="username">
+                </div>
+              </div>
+              <div class="dg-field-group">
+                <div class="dg-field-label-row">
+                  <label for="inpPassword" class="dg-field-label">Mật khẩu</label>
+                  <span class="dg-field-hint">Nhấn Enter để vào nhanh</span>
+                </div>
+                <div class="input-group uf-input-group">
+                  <span class="input-group-text ri-lock-password-fill"></span>
+                  <input id="inpPassword" type="password" class="form-control" placeholder="Nhập mật khẩu"
+                    autocomplete="current-password">
+                  <button type="button" class="dg-pwd-toggle" title="Hiện/ẩn mật khẩu" aria-label="Hiện/ẩn mật khẩu"
+                    onclick="var p=document.getElementById('inpPassword');var show=p.type==='password';p.type=show?'text':'password';this.setAttribute('data-shown',show?'1':'0');p.focus();">
+                    <svg class="dg-eye-open" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <svg class="dg-eye-closed" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <small id="loginFailed" class="notify" style="color: red;">Tài khoản hoặc mật khẩu không đúng!</small>
+
+            <div class="d-grid dg-submit-wrap">
+              <button id="btnSubmit" type="button" onclick="fnLoginSubmit()" class="btn btn-lg">Đăng nhập bằng tài
+                khoản</button>
+            </div>
+
+            <div class="dg-auth-divider"><span>hoặc</span></div>
+
+            <div class="d-grid dg-sso-wrap">
+              <button id="btnSSOSubmit" type="button" onclick="fnLoginSSOSubmit()" class="btn btn-lg">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <span>Đăng nhập qua VNPT SSO (CAS)</span>
+              </button>
+            </div>
+
+            <p class="dg-auth-help">Cần hỗ trợ tài khoản hoặc cấp quyền truy cập? Liên hệ nhóm quản trị <strong>VNPT COE
+                Big Data</strong>.</p>
+            <!--TuanBA~VNPT~SSO~20250723~END-->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="divUploadDialog" title="Tải file">
+    <div id="divFileProgress" style="display:none;width:400px;height:400px;">
+    </div>
+  </div>
+
+</body>
+
+<script src="./js/moment.js"></script>
+<script type="text/javascript" src="./js/main/apexcharts.main.js?v=20261201perf2"></script>
+<script type="text/javascript" src="./js/main/d3Charts.js?v=20261201perf2"></script>
+<script src="./js/main.min.js"></script>
+
+<script src="./js/codemirror.min.js"></script>
+<script src="./js/searchcursor.js"></script>
+<script src="./js/sql.min.js"></script>
+<script src="./js/show-hint.min.js"></script>
+<script src="./js/sql-hint.min.js"></script>
+<script src="./js/loadingoverlay.min.js"></script>
+<script src="./js/main/idle-logout.js?v=20261201perf2"></script>
+<script src="./js/jsplumb.min.js"></script>
+<!-- 20261120: Unified Enterprise App Shell + Ctrl+K Command Palette (self-contained, survives body swap) -->
+<script src="./js/main/dg-app-shell.js?v=20261126h"></script>
+<script src="./js/main/dg-command-palette.js?v=20261127ui1"></script>
+<script src="./js/main/dg-governance.js?v=20261125e"></script><!-- 20261120: governance UI -->
+<script src="./js/main/dg-grid-window.js?v=20261125c"></script>
+<!-- 20261120: tables over 10 000 rows: server-side windows -->
+<script src="./js/main/dg-graph.js?v=20261126perf1"></script><!-- 20261126: shared lineage graph renderer -->
+<script src="./js/main/dg-ws-govern.js?v=20261201perf2"></script><!-- 20261125: lineage, security, harvest, quality -->
+<script src="./js/main/dg-ws-admin.js?v=20261201perf2"></script>
+<!-- 20261125: administration, variables, transform list -->
+<script src="./js/main/dg-workspace.js?v=20261201perf2"></script><!-- 20261120: catalog-first workspace -->
+<script src="./js/main/dg-ws-help-content.js?v=20261128ui1"></script>
+<!-- 20261126: hướng dẫn từng màn hình (nội dung) -->
+<script src="./js/main/dg-ws-help.js?v=20261128ui1"></script><!-- 20261126: ngăn hướng dẫn, tour, F1 -->
+<!-- 20261120: fontawesome.js + solid.js were loaded a second time here (620 KB re-executed); already loaded above -->
+
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "datagov-e2e",
+  "private": true,
+  "description": "Browser tests against the staging stack (ops/staging). Uses the installed Chrome.",
+  "dependencies": {
+    "puppeteer-core": "25.18.1"
+  }
+}
