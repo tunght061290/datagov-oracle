@@ -559,3 +559,12 @@ html.dark #dgWs .x-ln-sheet { box-shadow: -12px 0 32px rgba(0, 0, 0, .48); }
   #dgWs .x-tier-b:nth-child(1), #dgWs .x-tier-b:nth-child(2) { border-bottom: 1px solid var(--x-border); }
 }
 #dgWs .x-tier.sm { display: inline-flex; width: auto; }
+
+/* 2026-12-09 Lineage: wider canvas, readable names, no overflow (parity with DataGov v2) */
+#dgWs .ws-page.x-ln-page, #dgWs .x-ln-page { max-width: none; }
+#dgWs .x-ln-body { grid-template-columns: 300px minmax(0, 1fr); }
+#dgWs .x-ln-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#dgWs .x-ln-tx { min-width: 0; flex: 1; }
+#dgWs .x-ln-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#dgWs .x-ln-canvas { padding: 0; min-height: 560px; flex: 1; }
+.dgg { min-height: 560px; border-radius: 0; }

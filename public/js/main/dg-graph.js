@@ -36,9 +36,12 @@
     ".dgg .col .cs{font:10.5px 'Segoe UI',sans-serif;fill:#94a3b8}",
     ".dgg .col rect{fill:transparent}",
     ".dgg .col.hl rect{fill:#dbeafe}.dgg .col.hl text{fill:#1d4ed8;font-weight:600}",
-    ".dgg .e{fill:none;stroke:#94a3b8;stroke-width:1.5;transition:opacity .15s,stroke .15s}",
+    ".dgg .e{fill:none;stroke:#94a3b8;stroke-width:1.3;opacity:.6;transition:opacity .15s,stroke .15s}",
+    ".dgg.dense .e{opacity:.2}",
+    ".dgg .t3{font:650 11px 'Segoe UI',system-ui,sans-serif;fill:#334155}",
+    "html.dark .dgg .t3{fill:#cbd5e1}",
     ".dgg .e.expression{stroke:#a78bfa;stroke-dasharray:5 4}",
-    ".dgg .e.hl{stroke:#2563eb;stroke-width:2.2;opacity:1}",
+    ".dgg .e.hl,.dgg.dense .e.hl{stroke:#2563eb;stroke-width:2.2;opacity:1}",
     ".dgg .ah{fill:#94a3b8}.dgg .ahl{fill:#2563eb}",
     ".dgg.focus .n:not(.on){opacity:.18}.dgg.focus .e:not(.hl){opacity:.08}",
     ".dgg.cfocus .e:not(.hl){opacity:.1}",
@@ -61,7 +64,7 @@
     draft: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     more: '<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'
   };
-  var W = 236, HB = 56, ROW = 20, HEAD = 46, GX = 120, GY = 22, MAXCOLS = 14;
+  var W = 292, HB = 58, ROW = 22, HEAD = 48, GX = 132, GY = 24, MAXCOLS = 14;
 
   function mk(tag, attrs, parent) {
     var e = document.createElementNS(NS, tag);
@@ -70,6 +73,8 @@
     return e;
   }
   function clip(s, n) { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  // keep both ends of long table names (DM_SPUT_COE_P…_GH_NO_TC): the distinguishing suffix stays visible
+  function mid(s, n) { s = String(s == null ? "" : s); if (s.length <= n) return s; var tail = Math.min(12, Math.floor(n / 2.4)); return s.slice(0, n - tail - 1) + "…" + s.slice(s.length - tail); }
 
   function mount(host, opts) {
     if (!document.getElementById("dgGraphCss")) { var st = document.createElement("style"); st.id = "dgGraphCss"; st.textContent = CSS; document.head.appendChild(st); }
@@ -82,9 +87,11 @@
     nodes.forEach(function (n) { byId[n.id] = n; });
     edges = edges.filter(function (e) { return byId[e.from] && byId[e.to]; });
     var lay = layoutWith(byId, nodes, edges);
+    if (edges.length > 45 && !nodes.some(function (n) { return n.columns; })) wrap.classList.add("dense");
     var svg = mk("svg", { "aria-label": "Sơ đồ dòng chảy dữ liệu" }, null);
     var defs = mk("defs", null, svg);
-    defs.innerHTML = '<marker id="dggA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>'
+    defs.innerHTML = '<clipPath id="dggClip" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="' + (W - 6) + '" height="600"/></clipPath>'
+      + '<marker id="dggA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>'
       + '<marker id="dggAh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahl"/></marker>';
     var vp = mk("g", null, svg);
     var gE = mk("g", null, vp), gN = mk("g", null, vp);
@@ -118,12 +125,22 @@
       var p = lay.pos[n.id];
       var g = mk("g", { class: "n " + (n.side || "") + (n.kind === "more" ? " more" : ""), transform: "translate(" + p.x + "," + p.y + ")" }, gN);
       mk("rect", { class: "box", width: W, height: p.h, rx: 10 }, g);
-      mk("rect", { class: "ic", x: 10, y: 11, width: 30, height: 30, rx: 8 }, g);
-      var ig = mk("g", { class: "icp", transform: "translate(13,14) scale(1)" }, g);
+      mk("rect", { class: "ic", x: 10, y: 14, width: 30, height: 30, rx: 8 }, g);
+      var ig = mk("g", { class: "icp", transform: "translate(13,17) scale(1)" }, g);
       ig.innerHTML = ICON[n.kind] || ICON.table;
-      var t1 = mk("text", { class: "t1", x: 50, y: n.sub ? 23 : 31 }, g);
-      t1.textContent = clip(n.label || n.id, 26);
-      if (n.sub) { var t2 = mk("text", { class: "t2", x: 50, y: 40 }, g); t2.textContent = clip(n.sub, 34); }
+      var cg0 = mk("g", { "clip-path": "url(#dggClip)" }, g);
+      var t1 = mk("text", { class: "t1", x: 50, y: n.sub ? 24 : 33 }, cg0);
+      t1.textContent = mid(n.label || n.id, 30);
+      if (n.sub) {
+        var sm = /^(.*?)\s*·\s*(↑\s*\d+\s*↓\s*\d+)\s*(.*)$/.exec(String(n.sub));
+        if (sm) {
+          var left = (sm[1] + (sm[3] ? " " + sm[3] : "")).replace(/^[\s·]+/, "");
+          var t2 = mk("text", { class: "t2", x: 50, y: 43 }, cg0); t2.textContent = clip(left, 22);
+          var t3 = mk("text", { class: "t3", x: W - 14, y: 43, "text-anchor": "end" }, cg0); t3.textContent = sm[2].replace(/\s+/g, " ");
+        } else {
+          var t2b = mk("text", { class: "t2", x: 50, y: 43 }, cg0); t2b.textContent = clip(n.sub, 38);
+        }
+      }
       var tt = mk("title", null, g);
       tt.textContent = (n.label || n.id) + (n.title ? "\n" + n.title : "");
       if (n.columns) {

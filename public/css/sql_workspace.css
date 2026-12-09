@@ -224,3 +224,13 @@ code { font-family: var(--mono); }
 .cr.masked .cr-n { color: var(--warn); }
 .side-foot { font-size: 11px; line-height: 1.4; }
 .side-list .sv { padding: 6px 8px; }
+
+/* 2026-12-09 roomier workspace: collapsible tree (Ctrl+B), editor presets (Alt+1/2/3), larger code & grid text */
+.ws-app.side-hidden { grid-template-columns: 0 0 1fr; }
+.ws-app.side-hidden > .side, .ws-app.side-hidden > #splitV { display: none; }
+.ws-side-toggle { position: fixed; right: 14px; bottom: 14px; z-index: 40; height: 30px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: 600 12px inherit; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .14); }
+.ws-side-toggle:hover { border-color: var(--brand); color: var(--brand); }
+.editor .CodeMirror, .editor .cm-editor, .editor .monaco-editor { font-size: 13.5px; line-height: 1.68; }
+.grid td { font-size: 12.5px; padding: 6px 12px; }

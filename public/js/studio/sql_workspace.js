@@ -669,3 +669,35 @@
   }
   document.addEventListener("DOMContentLoaded", initMonaco);
 })();
+
+// ---------------------------------------------------------------- 2026-12-09 roomier workspace (parity with DataGov v2)
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var KEY = "dg_sqlws_side_hidden";
+  var app = document.getElementById("app");
+  if (!app) return;
+  var lastW = "290px";
+  function setHidden(h) {
+    if (h) { lastW = root.style.getPropertyValue("--side-w") || lastW; }
+    app.classList.toggle("side-hidden", h);
+    root.style.setProperty("--side-w", h ? "0px" : lastW);
+    try { localStorage.setItem(KEY, h ? "1" : "0"); } catch (e) { /* ignore */ }
+    btn.textContent = h ? "☰ Hiện kho" : "☰ Ẩn kho";
+    btn.title = (h ? "Hiện" : "Thu gọn") + " cây kho dữ liệu (Ctrl+B)";
+  }
+  var btn = document.createElement("button");
+  btn.type = "button"; btn.className = "ws-side-toggle";
+  btn.onclick = function () { setHidden(!app.classList.contains("side-hidden")); };
+  document.body.appendChild(btn);
+  var pre = false;
+  try { pre = localStorage.getItem(KEY) === "1"; } catch (e) { /* ignore */ }
+  setHidden(pre);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "b") { e.preventDefault(); setHidden(!app.classList.contains("side-hidden")); }
+    if (e.altKey && /^[123]$/.test(e.key)) {
+      e.preventDefault();
+      root.style.setProperty("--ed-h", e.key === "1" ? "70vh" : e.key === "2" ? "42vh" : "22vh");
+    }
+  });
+})();
