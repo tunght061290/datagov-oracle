@@ -255,6 +255,14 @@
     erdInitialized: false
   };
 
+  // 2026-12-09: lets Lineage / Studio (Zen mode) collapse the main sidebar for a roomier canvas
+  window.dgSetSidebar = function (open) { setSidebarOpen(!!open, false); };
+  window.addEventListener("message", function (ev) {
+    if (ev.origin !== window.location.origin) return;
+    var d = ev.data;
+    if (d && typeof d === "object" && d.type === "dg-set-sidebar") setSidebarOpen(!!d.open, false);
+  });
+
   function isAdminRole() {
     var r = (state.userRole || "").toUpperCase();
     return r === "ADMIN" || r === "VNPT_ADMIN";

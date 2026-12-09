@@ -2595,3 +2595,45 @@
   document.addEventListener("DOMContentLoaded", initMonaco);
 })();
 
+// ---------------------------------------------------------------- 2026-12-09 roomier Studio (parity with DataGov v2)
+(function () {
+  "use strict";
+  function ready(fn) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn(); }
+  ready(function () {
+    var dock = document.getElementById("studioDock");
+    var bar = document.querySelector(".dock-bar");
+    var acts = document.getElementById("btnMore") ? document.getElementById("btnMore").parentNode : null;
+    // dock presets: Gọn / Vừa / Lớn (collapse results to write SQL near full-screen, or enlarge them)
+    if (dock && bar && !document.getElementById("dockPresets")) {
+      var wrap = document.createElement("div");
+      wrap.id = "dockPresets"; wrap.className = "dock-presets";
+      [["Gọn", 0.06, "Thu gọn khung kết quả để soạn SQL gần toàn màn hình"], ["Vừa", 0.26, "Chia vừa SQL và kết quả"], ["Lớn", 0.56, "Mở rộng khung kết quả"]].forEach(function (p) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = p[0]; b.title = p[2];
+        b.onclick = function () { dock.style.height = Math.max(40, Math.round(window.innerHeight * p[1])) + "px"; };
+        wrap.appendChild(b);
+      });
+      var meta = bar.querySelector(".dock-meta");
+      if (meta) bar.insertBefore(wrap, meta); else bar.appendChild(wrap);
+    }
+    // Zen: hide left tree + right inspector, collapse the main app sidebar (parent frame)
+    var tgl = document.getElementById("btnToggleSidebar");
+    if (tgl && !document.getElementById("btnZen")) {
+      var z = document.createElement("button");
+      z.type = "button"; z.id = "btnZen"; z.className = "btn btn-ghost"; z.textContent = "⤢ Mở rộng";
+      z.title = "Mở rộng tối đa không gian soạn thảo Transform";
+      var on = false;
+      z.onclick = function () {
+        on = !on;
+        var sb = document.getElementById("studioSidebar"), rs = document.getElementById("sidebarResizer"), insp = document.getElementById("inspector");
+        if (sb) sb.classList.toggle("hidden", on);
+        if (rs) rs.classList.toggle("hidden", on);
+        if (on && insp) insp.classList.add("hidden");
+        z.textContent = on ? "⤡ Thu gọn" : "⤢ Mở rộng";
+        try { window.parent.postMessage({ type: "dg-set-sidebar", open: !on }, window.location.origin); } catch (e) { /* ignore */ }
+      };
+      tgl.parentNode.insertBefore(z, tgl.nextSibling);
+    }
+  });
+})();
+var dockPresets = true;

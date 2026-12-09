@@ -144,6 +144,23 @@
     tools.appendChild(el("span", "x-sep"));
     tools.appendChild(modeSeg);
     tools.appendChild(depth);
+    // 2026-12-09: roomier canvas - hide the node list / Zen mode (collapses the main sidebar too)
+    var zenOn = false;
+    var listBtn = K.btn("ws-btn sm", "☰ Danh sách", function () {
+      view.classList.toggle("ln-list-hidden");
+      if (graph && graph.fit) setTimeout(function () { graph.fit(); }, 60);
+    }, "Ẩn / hiện danh sách node");
+    var zenBtn = K.btn("ws-btn sm", "⤢ Mở rộng", function () {
+      zenOn = !zenOn;
+      view.classList.toggle("ln-list-hidden", zenOn);
+      view.classList.toggle("ln-zen", zenOn);
+      zenBtn.textContent = zenOn ? "⤡ Thu gọn" : "⤢ Mở rộng";
+      if (window.dgSetSidebar) window.dgSetSidebar(!zenOn);
+      if (graph && graph.fit) setTimeout(function () { graph.fit(); }, 260);
+    }, "Mở rộng tối đa không gian đồ thị");
+    tools.appendChild(el("span", "x-sep"));
+    tools.appendChild(listBtn);
+    tools.appendChild(zenBtn);
     view.appendChild(tools);
 
     var body = el("div", "x-ln-body");

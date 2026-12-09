@@ -3070,3 +3070,9 @@ html.dark .var-name-box {
 .ph-chip.bad { background: #fdecec; border-color: #f3b8b3; color: #b42318; }
 .ph-arrow { color: var(--muted); }
 .ph-hint { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+/* 2026-12-09 roomier Studio: dock presets, wider model-name column, larger code font */
+.dock-presets { display: inline-flex; gap: 2px; margin-left: auto; padding: 2px; border: 1px solid var(--border, #e2e8f0); border-radius: 8px; background: var(--surface-2, #f1f5f9); }
+.dock-presets button { border: 0; background: transparent; padding: 3px 10px; border-radius: 6px; font: 600 11.5px inherit; cursor: pointer; color: inherit; }
+.dock-presets button:hover { background: var(--surface, #fff); color: var(--brand, #0b5fae); }
+.CodeMirror, .monaco-editor { font-size: 13.5px; }
