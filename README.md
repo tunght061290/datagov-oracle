@@ -3,6 +3,8 @@
 Danh mục dữ liệu, thuật ngữ, chất lượng, bảo mật, phê duyệt thay đổi (maker–checker) và biến đổi dữ liệu
 Oracle → StarRocks, trên cùng một giao diện web.
 
+Cài đặt trên máy mới: xem [INSTALL.md](INSTALL.md).
+
 ## Chạy và vận hành
 
 Mọi thao tác đi qua **một** lệnh (chi tiết: [ops/README.md](ops/README.md)):

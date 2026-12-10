@@ -8,6 +8,7 @@ and verifying every created view with `SELECT * FROM ... LIMIT 0`.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import time

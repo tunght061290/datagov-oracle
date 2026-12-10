@@ -1,6 +1,6 @@
-# Python packages of the production venv (service\PubSubLineageenv31317, Python 3.13.17 portable in C:	ools).
+# Python packages of the production venv (service\PubSubLineage\venv31317, Python 3.13.17 portable in C:\tools).
 # Generated 2026-11-25 with: venv31317\Scripts\python.exe -m pip freeze
-# Rebuild: C:	ools\python-3.13.17\python.exe -m venv venv31317 ; venv31317\Scripts\pip install -r serviceequirements.txt
+# Rebuild: C:\tools\python-3.13.17\python.exe -m venv service\PubSubLineage\venv31317 ; service\PubSubLineage\venv31317\Scripts\pip install -r service\requirements.txt
 bcrypt==5.0.0
 certifi==2026.10.23
 cffi==2.1.1

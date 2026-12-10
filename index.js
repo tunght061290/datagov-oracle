@@ -183,7 +183,7 @@ app.use(bodyParser.json({ limit: "25mb" }));
 //TuanBA~VNPT~SSO~20250723~BEGIN
 app.use(session({
 	store: new RedisStore({ client: ClientStore }),
-	secret: 'your-secret-key',
+	secret: process.env.DG_SESSION_SECRET || 'your-secret-key',
 	resave: false,
 	saveUninitialized: false,
 	cookie: { secure: true } // Nếu dùng HTTPS, đặt thành true

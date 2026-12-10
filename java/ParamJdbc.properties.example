@@ -1,11 +1,13 @@
-# EXAMPLE template for DataGov Oracle runtime config.
-# Copy to java/ParamJdbc.properties (git-ignored) and fill in real encrypted credentials.
+# MAU cau hinh DataGov (Java). Copy thanh java/ParamJdbc.properties (git-ignored) roi dien gia tri.
+# Cac o mat khau / user de TRONG: khi cai dat dien lai. Gia tri *_SS, Pwd phai la chuoi DA MA HOA:
+#   java -cp java\datagov-2.0.0-jar-with-dependencies.jar vnpt.coe.bigdata.job.GenAppPassword param-jdbc <mat-khau>
+# Xem INSTALL.md.
 stringUrl=jdbc:oracle:thin:@
 serverName=127.0.0.1
 portNumber=1521
-username=<set-me>
+username=C##DATADMIN
 ServiceName=DATAGOV
-Pwd=<set-me-encrypted>
+Pwd=
 
 ConnectionMax=300
 ExcelRecLimit=1000000
@@ -24,19 +26,19 @@ hiraki.Idle.Timeout=300000
 hiraki.MaxLife.time=1800000
 hiraki.Validation.Timeout=5000
 
-RedisUrlBI=<set-me>
+RedisUrlBI=
 RedisPortBI=6379
 RedisChannelBI=Bis:AdminChannel
-RedisPasswordBI=<set-me>
+RedisPasswordBI=
 
 jdbcUrl_SS=jdbc:mysql://<starrocks-host>:9030/vnptraw_daily?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
-userName_SS=<set-me-encrypted>
-password_SS=<set-me-encrypted>
+userName_SS=
+password_SS=
 driverName_SS=com.mysql.cj.jdbc.Driver
 
 jdbcUrl_SS_ROOT=jdbc:mysql://<starrocks-host>:9030/vnptraw_daily?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
-userName_SS_ROOT=<set-me-encrypted>
-password_SS_ROOT=<set-me-encrypted>
+userName_SS_ROOT=
+password_SS_ROOT=
 driverName_SS_ROOT=com.mysql.cj.jdbc.Driver
 
 ss_schema_raw=vnptraw_daily
@@ -62,7 +64,7 @@ Cursor_Option=N
 Zip_Option=Y
 
 SyncRoleApiUrl=http://<bi-host>:8088/api/syncRole
-SyncRoleApiToken=<set-me>
+SyncRoleApiToken=
 
 starrocks.sessionInitSql=SET time_zone = '+07:00', group_concat_max_len = 65536, enable_recursive_cte = true, recursive_cte_max_depth = 50, sql_mode = 'ONLY_FULL_GROUP_BY,ERROR_IF_OVERFLOW'
 ora2sr.python=c:\\app_datagov\\service\\PubSubLineage\\venv31317\\Scripts\\python.exe
@@ -71,3 +73,4 @@ ora2sr.config=
 ora2sr.timeoutSec=300
 ora2sr.studioUrl=http://127.0.0.1:8095
 cache.watch.intervalSec=15
+DefaultExcelSQL=
