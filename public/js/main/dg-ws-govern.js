@@ -286,7 +286,7 @@
         acts.appendChild(K.ibtn("ws-btn sm", K.P.alert, "Phân tích tác động", function () { openSheet(root, true); }));
         header(g.root, root && root.kind, acts);
         if (!g.found) { K.empty(canvas, "Không có trong sơ đồ dòng chảy", g.root + " chưa được model / view nào dùng, và không đọc từ bảng nào."); return; }
-        var PER = 16, byLevel = {};
+        var PER = 12, byLevel = {};
         g.nodes.forEach(function (n) { (byLevel[n.level] = byLevel[n.level] || []).push(n); });
         var nodes = [], hidden = {};
         Object.keys(byLevel).forEach(function (lv) {
